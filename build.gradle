@@ -5,7 +5,7 @@ plugins {
 }
 
 group = 'ai.resourcepack'
-version = '0.8.8'
+version = '0.8.9'
 // A build from the dev branch names itself, so a bug report says which build it was:
 // -PbuildVersion=0.8.6+dev.42.abc1234 (.github/workflows/dev-release.yml).
 if (findProperty('buildVersion')) version = findProperty('buildVersion')

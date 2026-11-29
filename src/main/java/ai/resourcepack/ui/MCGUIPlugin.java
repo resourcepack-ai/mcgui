@@ -101,10 +101,16 @@ public final class MCGUIPlugin extends JavaPlugin {
                         .append(Component.text("MC GUI ", Chat.body()))
                         .append(Chat.accent(update.latest()))
                         .append(Component.text(" is out (you have " + update.running() + "). ", Chat.body()))
-                        .append(Chat.accent("Get it on SpigotMC")
+                        .append(Chat.accent("Update")
                                 .decorate(TextDecoration.UNDERLINED)
                                 .clickEvent(ClickEvent.openUrl(update.url()))
                                 .hoverEvent(Component.text(update.url())))
+                        // Our Discord beside the download: where release notes and help are.
+                        .append(Component.text(" · ", net.kyori.adventure.text.format.NamedTextColor.DARK_GRAY))
+                        .append(Component.text("Discord", net.kyori.adventure.text.format.TextColor.color(0x8c9eff))
+                                .decorate(TextDecoration.UNDERLINED)
+                                .clickEvent(ClickEvent.openUrl(ai.resourcepack.common.banner.StartupBanner.DISCORD))
+                                .hoverEvent(Component.text(ai.resourcepack.common.banner.StartupBanner.DISCORD)))
                         .build()));
         ai.resourcepack.common.banner.StartupBanner banner = ai.resourcepack.common.banner.StartupBanner.begin(this)
                 .name("MC GUI")
