@@ -5,7 +5,6 @@ import ai.resourcepack.ui.framework.Settings;
 import ai.resourcepack.ui.framework.api.Pointer;
 import ai.resourcepack.ui.framework.platform.Platform;
 import ai.resourcepack.ui.framework.render.Palette;
-import com.sun.net.httpserver.HttpServer;
 import net.kyori.adventure.key.Key;
 import org.bukkit.entity.Player;
 
@@ -16,8 +15,6 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
-import java.io.OutputStream;
-import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -31,11 +28,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
@@ -81,9 +75,8 @@ public final class ResourcePack implements AutoCloseable {
     /** Mode upload: the pack's link on the pack host, once it has it. */
     private volatile String hosted;
     private ScheduledExecutorService uploads;
-    private volatile HttpServer http;
-    /** The server's threads: HttpServer.stop() leaves an executor it was given running. */
-    private ExecutorService executor;
+    /** Mode serve, or upload when the upload failed: the pack served from this server's own port. */
+    private volatile PackServer http;
 
     /** Whose text shader the pack has merged in, as {@link ForeignShaders#scan} found it, or null. */
     public volatile ForeignShaders.Found mergedWith;
@@ -271,36 +264,7 @@ public final class ResourcePack implements AutoCloseable {
 
     private synchronized void serve() throws IOException {
         if (http != null) return;
-        HttpServer server = HttpServer.create(new InetSocketAddress(settings.packBind, settings.packPort), 16);
-        server.createContext("/", ex -> {
-            try (ex) {
-                // Only one file exists; anything else is a probe.
-                if (!"GET".equals(ex.getRequestMethod()) || !"/pack.zip".equals(ex.getRequestURI().getPath())) {
-                    ex.sendResponseHeaders(404, -1);
-                    return;
-                }
-                ex.getResponseHeaders().add("Content-Type", "application/zip");
-                ex.getResponseHeaders().add("Cache-Control", "no-store");
-                byte[] zip = bytes;
-                ex.sendResponseHeaders(200, zip.length);
-                try (OutputStream out = ex.getResponseBody()) {
-                    out.write(zip);
-                }
-            }
-        });
-        // The server reads each request on one of these threads, so a few connections that stall
-        // part-way must not take every one: up to 8 at once, each ending after 30 s idle. A pool only
-        // grows past its core size once its queue is full, so the core size is the cap.
-        ThreadPoolExecutor pool = new ThreadPoolExecutor(8, 8, 30, TimeUnit.SECONDS, new LinkedBlockingQueue<>(), r -> {
-            Thread t = new Thread(r, "MCGUI-pack");
-            t.setDaemon(true);
-            return t;
-        });
-        pool.allowCoreThreadTimeOut(true);
-        executor = pool;
-        server.setExecutor(pool);
-        server.start();
-        http = server;
+        http = new PackServer(settings.packBind, settings.packPort, () -> bytes);
         ai.resourcepack.ui.StartupNotes.say(logger, "Serving", "The resource pack on " + settings.packBind + ":" + settings.packPort,
                 "Serving the resource pack on " + settings.packBind + ":" + settings.packPort);
     }
@@ -455,10 +419,8 @@ public final class ResourcePack implements AutoCloseable {
     public void close() {
         if (uploads != null) uploads.shutdownNow();
         uploads = null;
-        if (http != null) http.stop(0);
+        if (http != null) http.close();
         http = null;
-        if (executor != null) executor.shutdownNow();
-        executor = null;
     }
 
     /** The overlay directory a dialect's files are in: its own, and for 26.3 (whose files are also the root's) uiengine_26_3. */
