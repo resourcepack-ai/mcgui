@@ -5,7 +5,7 @@ plugins {
 }
 
 group = 'ai.resourcepack'
-version = '0.9.0'
+version = '0.9.1'
 // A build from the dev branch names itself, so a bug report says which build it was:
 // -PbuildVersion=0.8.6+dev.42.abc1234 (.github/workflows/dev-release.yml).
 if (findProperty('buildVersion')) version = findProperty('buildVersion')
@@ -68,7 +68,7 @@ dependencies {
     implementation 'org.jsoup:jsoup:1.23.2'
     implementation 'com.github.weisj:jsvg:2.2.0'
     // The anonymous usage count. Shaded and relocated below, so it never meets another plugin's copy.
-    implementation 'ai.resourcepack:common:0.6.0'
+    implementation 'ai.resourcepack:common:0.9.1'
     // Adventure, for building chat. Spigot has none and Paper's must never meet ours, so it is shaded and
     // relocated below; messages leave as BungeeCord chat, which both servers ship (platform/Platform). Gson
     // is the server's on both.
