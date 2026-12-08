@@ -37,7 +37,7 @@ live-reload: true
 # with the code put on the end. Blank turns /mcgui import off.
 import-url: https://mcgui.dev/api/builder/ui/page/
 
-# Usage count: every 30 seconds MC GUI sends a random id, how many players are online and the names
+# Usage count: every 30 minutes MC GUI sends a random id, how many players are online and the names
 # of plugins that depend on it. And when somebody runs /mcgui import, the request to mcgui.dev also says
 # this server's port, its server-ip (if set), its MOTD, how many players are on and who ran the command,
 # so we can see where pages made there are used. Off, neither is sent and /mcgui import still works.
