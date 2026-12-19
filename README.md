@@ -737,7 +737,7 @@ MC GUI merges the two:
   server.properties, fetched in the background and merged from the next start),
   merges that text shader into its own pack, and says so in the console:
   `Shaders  Merged with HUDEngine's, so both draw`.
-  Every version MC GUI supports is merged, 1.21.11 to 26.3. A plugin that only
+  Every version MC GUI supports is merged, 1.21.11 to 26.4.1. A plugin that only
   writes its pack after MC GUI has started is merged on the next restart, and the
   console says when one turns up.
 - **MC GUI's pack goes on top.** Sent by MC GUI (`upload` or `serve`), it is sent
