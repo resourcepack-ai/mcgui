@@ -48,7 +48,8 @@ public final class ResourcePack implements AutoCloseable {
     public static final Key POINTER_FONT = Key.key("uiengine", "pointer");
     /** 1.21.11's pack format, the oldest the pack is for; 26.3 is 97.1, and an integer max_format of 97 covers every 97.x. */
     static final int FORMAT_OLDEST = Shaders.Dialect.V1_21_11.minFormat;
-    static final int FORMAT_26_3 = Shaders.Dialect.V26_3.maxFormat;
+    /** The newest format the pack is for (26.4's 104). */
+    static final int FORMAT_NEWEST = Shaders.Dialect.values()[Shaders.Dialect.values().length - 1].maxFormat;
 
     private final Settings settings;
     private final Logger logger;
@@ -458,7 +459,7 @@ public final class ResourcePack implements AutoCloseable {
                   "pack": {"description": "MC GUI", "min_format": %d, "max_format": %d},
                   "overlays": {"entries": [%s]}
                 }
-                """.formatted(FORMAT_OLDEST, FORMAT_26_3, String.join(", ", overlays));
+                """.formatted(FORMAT_OLDEST, FORMAT_NEWEST, String.join(", ", overlays));
     }
 
     static byte[] build(Palette palette, Path sounds, Logger logger) throws IOException {
@@ -483,7 +484,7 @@ public final class ResourcePack implements AutoCloseable {
                     e.put(post + "overlay_compose.fsh", Shaders.overlayComposeFsh(d));
                     e.put(post + "overlay_outline.fsh", Shaders.overlayOutlineFsh(d));
                     // ... and again in the improved transparency effect before 26.3, which gets the signature handed on.
-                    if (d != Shaders.Dialect.V26_3) {
+                    if (!d.modern()) {
                         e.put(post + "overlay_relay.fsh", Shaders.overlayRelayFsh(d));
                         e.put(post + "overlay_relay.vsh", Shaders.overlayRelayVsh(d));
                     }
@@ -499,8 +500,8 @@ public final class ResourcePack implements AutoCloseable {
                     // The two post effects every version reads the same, but for 1.21.11's outline effect, which leaves
                     // the particles drawn after it this frame's Globals. At the root for a merger that drops overlays,
                     // and in each overlay so that no other plugin's root copy beats them in a merged pack.
-                    e.put(assets + "minecraft/post_effect/entity_outline.json", Shaders.overlayChain(d == Shaders.Dialect.V1_21_11));
-                    e.put(assets + "minecraft/post_effect/blur.json", Shaders.menuBlurChain());
+                    e.put(assets + "minecraft/post_effect/entity_outline.json", Shaders.postEffect(Shaders.overlayChain(d == Shaders.Dialect.V1_21_11), d));
+                    e.put(assets + "minecraft/post_effect/blur.json", Shaders.postEffect(Shaders.menuBlurChain(), d));
                 }
             }
             // Before 26.3 clouds and the world border are drawn after the outline effect, over the still world: none

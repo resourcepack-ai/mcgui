@@ -628,6 +628,16 @@ Reading a position, a world or a UUID is fine from anywhere. How MC GUI copes, a
   without the pack sees it, the seat's box round it) was seen in a 1.21.10 client
   and is not shippable. The same code ran on Paper 1.21.9 and Spigot 1.21.10
   (`git log` has the 1.21.9 dialect and the 1.21.10 name table) if that changes.
+- **26.4 keeps 26.3's dialect but drops `IS_GUI` and `IS_SEE_THROUGH`**: its text
+  pipelines define `AFFECTED_BY_FOG_AND_LIGHT` for world text and nothing for GUI
+  and see-through text, which compile as one variant. 26.3's shaders there include
+  `fog.glsl` in the GUI pipeline, which declares no Fog block, and the client drops
+  every server pack ("Unable to find shader defined uniform (Fog)"). `V26_4` (overlay
+  `uiengine_26_4`, format 104, protocols 778 and 779) uses 26.4's vanilla text
+  shader and tells GUI from see-through by the projection as it runs, as before
+  26.2 (`mcb_gui()`). Its post effects name `core/screentriangle`, 26.4's new name
+  for `core/screenquad`. Seen loading with no shader errors in a 26.4.1 client on
+  Paper 26.4.1 (2026-12-19).
 - **26.3 rewrote the shader dialect**: `layout(location = N)` on every varying,
   `#include` for `#moj_import`, both uniform blocks reordered, and order-
   independent transparency in `text.fsh`. `Shaders` is written once in the 26.3
