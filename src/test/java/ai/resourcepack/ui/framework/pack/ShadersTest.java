@@ -142,7 +142,9 @@ class ShadersTest {
         assertEquals(Shaders.Dialect.V26_2, Shaders.Dialect.of(776));
         assertEquals(Shaders.Dialect.V26_3, Shaders.Dialect.of(777));
         assertEquals(null, Shaders.Dialect.of(773));
-        assertEquals(null, Shaders.Dialect.of(778));
+        assertEquals(Shaders.Dialect.V26_4, Shaders.Dialect.of(778));
+        assertEquals(Shaders.Dialect.V26_4, Shaders.Dialect.of(779));
+        assertEquals(null, Shaders.Dialect.of(780));
         assertEquals(null, Shaders.Dialect.of(-1));
     }
 
@@ -270,12 +272,12 @@ class ShadersTest {
             for (String s : new String[]{Shaders.overlayTakeFsh(d), Shaders.overlayBlurFsh(d), Shaders.overlayMaskFsh(d), Shaders.overlayComposeFsh(d),
                     Shaders.overlayOutlineFsh(d)}) {
                 assertFalse(s.contains("@"), "a placeholder was left in " + s);
-                assertEquals(d == Shaders.Dialect.V26_3, s.contains("layout(location = 0) out vec4 fragColor;"), s);
+                assertEquals(d.modern(), s.contains("layout(location = 0) out vec4 fragColor;"), s);
             }
             for (String s : new String[]{Shaders.overlayTakeVsh(d), Shaders.overlayBlurVsh(d), Shaders.overlaySignedVsh(d, "InSampler")}) {
                 assertFalse(s.contains("@"), "a placeholder was left in " + s);
-                assertEquals(d == Shaders.Dialect.V26_3, s.contains("gl_VertexIndex"), s);
-                assertEquals(d == Shaders.Dialect.V26_3, s.contains("layout(location = 0) out vec2 texCoord;"), s);
+                assertEquals(d.modern(), s.contains("gl_VertexIndex"), s);
+                assertEquals(d.modern(), s.contains("layout(location = 0) out vec2 texCoord;"), s);
             }
         }
         assertFalse(Shaders.cloudsVsh().contains("@"));
@@ -393,7 +395,7 @@ class ShadersTest {
         for (Shaders.Dialect d : Shaders.Dialect.values()) {
             for (String s : new String[]{Shaders.pointerFindFsh(d), Shaders.pointerGrowFsh(d), Shaders.pointerFillFsh(d)}) {
                 assertFalse(s.contains("@"), "a placeholder was left in " + s);
-                assertEquals(d == Shaders.Dialect.V26_3, s.contains("layout(location = 0) in vec2 texCoord;"), s);
+                assertEquals(d.modern(), s.contains("layout(location = 0) in vec2 texCoord;"), s);
             }
             // The code goes on the pointer in both versions, outside 26.3's order-independent transparency.
             assertTrue(Shaders.textFsh(d, PALETTE).contains("c.rgb = mcb_pointer_code(c.rgb);"));

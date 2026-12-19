@@ -66,8 +66,8 @@ public final class MergeCheck {
     }
 
     /** Each client version's resource pack format: the overlays it applies, and which of our files it reads. */
-    static final String[] VERSIONS = {"1.21.11", "26.1", "26.2", "26.3"};
-    static final int[][] FORMATS = {{75, 0}, {84, 0}, {88, 0}, {97, 1}};
+    static final String[] VERSIONS = {"1.21.11", "26.1", "26.2", "26.3", "26.4"};
+    static final int[][] FORMATS = {{75, 0}, {84, 0}, {88, 0}, {97, 1}, {104, 0}};
     /** The game's last format before min_format/max_format (PackFormat.lastPreMinorVersion for resources). */
     private static final int LAST_OLD_FORMAT = 64;
 

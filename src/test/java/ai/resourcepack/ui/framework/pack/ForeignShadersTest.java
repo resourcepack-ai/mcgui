@@ -82,7 +82,7 @@ class ForeignShadersTest {
         ForeignShaders.Found hud = new ForeignShaders.Found("HUDEngine", "HUDEngine/pack", PackSource.ofBytes("HUDEngine", files(fixture())));
         ForeignShaders.Result r = ForeignShaders.merge(zip, hud, Shaders.Dialect.V1_21_11.minFormat);
         assertEquals(List.of(), r.refused());
-        assertEquals("1.21.11, 26.1, 26.2, 26.3", String.join(", ", r.merged()));
+        assertEquals("1.21.11, 26.1, 26.2, 26.3, 26.4 - 26.4.1", String.join(", ", r.merged()));
         PackSource merged = PackSource.ofBytes("merged", ForeignShaders.unzip(r.zip()));
         Path dump = Path.of("build", "merge-dump");
         for (Shaders.Dialect d : Shaders.Dialect.values()) {
