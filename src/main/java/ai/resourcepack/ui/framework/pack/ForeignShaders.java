@@ -1,5 +1,6 @@
 package ai.resourcepack.ui.framework.pack;
 
+import ai.resourcepack.ui.chat.Messages;
 import ai.resourcepack.common.shader.MergedShaders;
 import ai.resourcepack.common.shader.PackSource;
 import ai.resourcepack.common.shader.ShaderClashes;
@@ -195,7 +196,7 @@ public final class ForeignShaders {
         for (Map.Entry<String, String> f : o.files().entrySet()) {
             if (!f.getKey().endsWith(".vsh") && !f.getKey().endsWith(".fsh")) continue;
             if (UNPLACED.matcher(f.getValue()).find()) {
-                return "their " + f.getKey().substring(f.getKey().lastIndexOf('/') + 1) + " is written for an older version (a varying with no layout(location)), and would not compile";
+                return Messages.console("why-old-shader", "file", f.getKey().substring(f.getKey().lastIndexOf('/') + 1));
             }
         }
         return null;
@@ -264,7 +265,7 @@ public final class ForeignShaders {
         Path zip = dataFolder.resolve(SERVER_PACK);
         if (!Files.isRegularFile(zip)) return Optional.empty();
         return PackSource.read("server.properties", zip).map(ForeignShaders::withoutOurs).filter(PackSource::hasTextShader)
-                .map(p -> new Found("the server's resource pack", "server.properties resource-pack", p));
+                .map(p -> new Found(Messages.console("the-server-pack"), "server.properties resource-pack", p));
     }
 
     /**
@@ -281,7 +282,7 @@ public final class ForeignShaders {
             if (response.statusCode() != 200) throw new IOException("HTTP " + response.statusCode());
             bytes = in.readNBytes((int) SERVER_PACK_MAX + 1);
         }
-        if (bytes.length > SERVER_PACK_MAX) throw new IOException("bigger than " + (SERVER_PACK_MAX >> 20) + " MB");
+        if (bytes.length > SERVER_PACK_MAX) throw new IOException(Messages.console("bigger-than", "size", SERVER_PACK_MAX >> 20));
         Path zip = dataFolder.resolve(SERVER_PACK);
         if (Files.isRegularFile(zip) && java.util.Arrays.equals(Files.readAllBytes(zip), bytes)) return false;
         Files.createDirectories(zip.getParent());

@@ -1,5 +1,6 @@
 package ai.resourcepack.ui;
 
+import ai.resourcepack.ui.chat.Messages;
 import ai.resourcepack.ui.framework.platform.Platform;
 import ai.resourcepack.ui.chat.Chat;
 import ai.resourcepack.ui.framework.FrameworkCommand;
@@ -53,7 +54,7 @@ final class UiCommand implements TabExecutor {
     /** Whether the sender holds {@code node}; tells them which one they lack when not. */
     private static boolean permitted(CommandSender sender, String node) {
         if (sender.hasPermission(node)) return true;
-        say(sender, "You need " + node + " for that.", NamedTextColor.RED);
+        say(sender, Messages.get("commands.no-permission", "permission", node), NamedTextColor.RED);
         return false;
     }
 
@@ -86,65 +87,50 @@ final class UiCommand implements TabExecutor {
             case "open" -> open(sender, args);
             case "close" -> {
                 Player target = args.length > 1 ? Bukkit.getPlayerExact(args[1]) : sender instanceof Player p ? p : null;
-                if (target == null) return say(sender, "Name a player.", NamedTextColor.RED);
+                if (target == null) return say(sender, Messages.get("commands.name-a-player"), NamedTextColor.RED);
                 if (target != sender && !permitted(sender, othersPermissionFor("close"))) return true;
-                if (!plugin.screens().close(target)) say(sender, target.getName() + " has no page open.", NamedTextColor.GRAY);
+                if (!plugin.screens().close(target)) say(sender, Messages.get("commands.no-page-open", "player", target.getName()), NamedTextColor.GRAY);
             }
             case "place" -> place(sender, args);
             case "remove" -> remove(sender, args);
             case "list" -> {
                 if (!permitted(sender, permissionFor("list"))) return true;
                 List<String> names = plugin.pages().names();
-                if (names.isEmpty()) say(sender, "No pages yet: put .html files in " + plugin.pages().root(), NamedTextColor.GRAY);
-                else Chat.send(sender, Component.text().append(Chat.text("Pages: ")).append(pageList(names)).build());
+                if (names.isEmpty()) say(sender, Messages.get("commands.no-pages", "folder", plugin.pages().root()), NamedTextColor.GRAY);
+                else Chat.send(sender, Chat.with(Messages.get("commands.pages"), "pages", pageList(names)));
                 for (Screens.Wall w : plugin.screens().walls()) {
-                    Chat.detail(sender, "Screen '" + w.name + "' shows '" + w.page + "', " + w.cols + "x" + w.rows + (w.shared ? " shared" : "") + " in "
-                            + w.topLeft.getWorld().getName() + " at " + w.topLeft.getBlockX() + " " + w.topLeft.getBlockY() + " " + w.topLeft.getBlockZ());
+                    Chat.detail(sender, Messages.get(w.shared ? "commands.screen-shared" : "commands.screen", "name", w.name, "page", w.page,
+                            "columns", w.cols, "rows", w.rows, "world", w.topLeft.getWorld().getName(),
+                            "x", w.topLeft.getBlockX(), "y", w.topLeft.getBlockY(), "z", w.topLeft.getBlockZ()));
                 }
             }
             case "import" -> {
                 if (!permitted(sender, permissionFor("import"))) return true;
-                if (args.length < 2) return say(sender, "/mcgui import <code>: the code from Send to server on mcgui.dev", NamedTextColor.RED);
+                if (args.length < 2) return say(sender, Messages.get("commands.import-usage"), NamedTextColor.RED);
                 importer.run(sender, args[1]);
             }
             case "reload" -> {
                 if (!permitted(sender, permissionFor("reload"))) return true;
                 plugin.reload();
-                say(sender, "Reloaded the config and every page.", NamedTextColor.GREEN);
+                say(sender, Messages.get("commands.reloaded"), NamedTextColor.GREEN);
             }
             default -> help(sender, label);
         }
         return true;
     }
 
-    /** Each subcommand: its words after the root, what it does, and the subcommand its permission is named after (null: anyone). */
-    private record Help(String usage, String what, String sub) {}
-
-    private static final List<Help> HELP = List.of(
-            new Help("open <page> [player]", "Show a page fullscreen", "open"),
-            new Help("close [player]", "Close the page that is open", null),
-            new Help("place <page> [cols] [rows] [name] [shared]", "Put a page on the wall you look at", "place"),
-            new Help("remove [name]", "Take a wall screen down", "remove"),
-            new Help("list", "Every page and screen", "list"),
-            new Help("import <code>", "Bring in pages made on mcgui.dev", "import"),
-            new Help("reload", "Read the config and every page again", "reload"),
-            new Help("test wall|view [cols] [rows]", "A test picture on a wall or fullscreen", "test"),
-            new Help("fov <degrees>", "Fit views to your field of view", "fov"),
-            new Help("pointer [speed]", "How fast the pointer moves", "pointer"),
-            new Help("pack", "Send the resource pack again", "pack"),
-            new Help("stats", "What the plugin costs the server", "stats"),
-            new Help("clear", "Remove every test wall", "clear"));
+    /** The subcommands /mcgui lists, in order: {@code usage.<name>} is each one's syntax and {@code help.<name>} what it does. */
+    private static final List<String> HELP = List.of("open", "close", "place", "remove", "list", "import", "reload",
+            "test", "fov", "pointer", "pack", "stats", "clear");
 
     /** The commands the sender may run, one a line under a heading, as the other ResourcePack AI plugins list theirs. */
     private void help(CommandSender sender, String label) {
         String root = "/" + label.toLowerCase(Locale.ROOT).replaceFirst("^mcgui:", "");
-        Platform.send(sender, Chat.heading("MC GUI", Component.text()
-                .append(Chat.text(plugin.getDescription().getVersion() + ", pages made on "))
-                .append(Chat.accent("mcgui.dev").clickEvent(net.kyori.adventure.text.event.ClickEvent.openUrl("https://mcgui.dev/")))
-                .build()));
-        for (Help h : HELP) {
-            if (h.sub() != null && !sender.hasPermission(permissionFor(h.sub()))) continue;
-            Platform.send(sender, Chat.row(root + " " + h.usage(), h.what()));
+        Platform.send(sender, Chat.heading("MC GUI", Chat.with(Messages.get("commands.help-heading", "version", plugin.getDescription().getVersion()),
+                "site", Chat.accent("mcgui.dev").clickEvent(net.kyori.adventure.text.event.ClickEvent.openUrl("https://mcgui.dev/")))));
+        for (String sub : HELP) {
+            if (!mayRun(sender, sub)) continue;
+            Platform.send(sender, Chat.row(root + " " + Messages.get("usage." + sub), Messages.get("help." + sub)));
         }
     }
 
@@ -161,18 +147,18 @@ final class UiCommand implements TabExecutor {
     private void open(CommandSender sender, String[] args) {
         if (!permitted(sender, permissionFor("open"))) return;
         if (args.length < 2) {
-            say(sender, "/mcgui open <page> [player]", NamedTextColor.RED);
+            say(sender, Messages.get("commands.open-usage"), NamedTextColor.RED);
             return;
         }
         Player target = args.length > 2 ? Bukkit.getPlayerExact(args[2]) : sender instanceof Player p ? p : null;
         if (target == null) {
-            say(sender, args.length > 2 ? "No player called " + args[2] + "." : "Name a player.", NamedTextColor.RED);
+            say(sender, args.length > 2 ? Messages.get("commands.no-such-player", "player", args[2]) : Messages.get("commands.name-a-player"), NamedTextColor.RED);
             return;
         }
         if (target != sender && !permitted(sender, othersPermissionFor("open"))) return;
         String page = args[1];
         if (!plugin.pages().exists(page)) {
-            say(sender, "There is no page called '" + page + "' in " + plugin.pages().root().getFileName() + "/.", NamedTextColor.RED);
+            say(sender, Messages.get("commands.no-such-page-in", "page", page, "folder", plugin.pages().root().getFileName()), NamedTextColor.RED);
             return;
         }
         // Without the pack the page cannot open, and the reason is the player's to read: it is said to them, and the
@@ -181,14 +167,14 @@ final class UiCommand implements TabExecutor {
                 ? reason -> {
                     say(target, reason, NamedTextColor.RED);
                     say(sender, ai.resourcepack.ui.framework.platform.Bedrock.is(target)
-                            ? target.getName() + " plays Bedrock Edition, which cannot show screens."
-                            : target.getName() + " has not loaded the resource pack that screens need.", NamedTextColor.RED);
+                            ? Messages.get("commands.target-on-bedrock", "player", target.getName())
+                            : Messages.get("commands.target-without-pack", "player", target.getName()), NamedTextColor.RED);
                 }
                 : reason -> say(sender, reason, NamedTextColor.RED);
         try {
             // A page not loaded yet opens when it has; what goes wrong then is told here too.
             if (!plugin.screens().open(target, page, problem)) {
-                say(sender, "Could not open '" + page + "': see the console.", NamedTextColor.RED);
+                say(sender, Messages.get("commands.could-not-open", "page", page), NamedTextColor.RED);
             }
         } catch (IllegalStateException e) {
             problem.accept(e.getMessage());
@@ -203,13 +189,12 @@ final class UiCommand implements TabExecutor {
             return;
         }
         if (!(sender instanceof Player p) || args.length < 2) {
-            say(sender, "As a player, looking at a wall: /mcgui place <page> [cols] [rows] [name] [shared]"
-                    + " (or anywhere: /mcgui place <page> <cols> <rows> <name> <x> <y> <z> <facing> [world] [shared])", NamedTextColor.RED);
+            say(sender, Messages.get("commands.place-usage"), NamedTextColor.RED);
             return;
         }
         String page = args[1];
         if (!plugin.pages().exists(page)) {
-            say(sender, "There is no page called '" + page + "'.", NamedTextColor.RED);
+            say(sender, Messages.get("commands.no-such-page", "page", page), NamedTextColor.RED);
             return;
         }
         int cols = number(args, 2, 4), rows = number(args, 3, 3);
@@ -218,21 +203,21 @@ final class UiCommand implements TabExecutor {
         Block block = p.getTargetBlockExact(16);
         BlockFace face = Platform.targetFace(p, 16);
         if (block == null || face == null || !WALL.contains(face)) {
-            say(sender, "Look at the side of a wall: the block you look at becomes the top-left corner.", NamedTextColor.RED);
+            say(sender, Messages.get("commands.look-at-a-wall"), NamedTextColor.RED);
             return;
         }
         try {
             plugin.screens().place(name, page, block.getRelative(face).getLocation(), face, cols, rows, shared, 0);
-            say(sender, "Placed '" + name + "' (" + cols + "x" + rows + " maps) showing " + page + ". Look at it and click.", NamedTextColor.GREEN);
+            say(sender, Messages.get("commands.placed", "name", name, "columns", cols, "rows", rows, "page", page), NamedTextColor.GREEN);
         } catch (RuntimeException e) {
-            say(sender, "Could not place it: " + e.getMessage(), NamedTextColor.RED);
+            say(sender, Messages.get("commands.not-placed", "error", e.getMessage()), NamedTextColor.RED);
         }
     }
 
     private void placeAt(CommandSender sender, String[] args) {
         String page = args[1];
         if (!plugin.pages().exists(page)) {
-            say(sender, "There is no page called '" + page + "'.", NamedTextColor.RED);
+            say(sender, Messages.get("commands.no-such-page", "page", page), NamedTextColor.RED);
             return;
         }
         try {
@@ -240,14 +225,14 @@ final class UiCommand implements TabExecutor {
             String name = args[4];
             int x = Integer.parseInt(args[5]), y = Integer.parseInt(args[6]), z = Integer.parseInt(args[7]);
             BlockFace face = BlockFace.valueOf(args[8].toUpperCase(Locale.ROOT));
-            if (!WALL.contains(face)) throw new IllegalArgumentException("facing is north, south, east or west");
+            if (!WALL.contains(face)) throw new IllegalArgumentException(Messages.get("commands.bad-facing"));
             org.bukkit.World world = args.length > 9 && Bukkit.getWorld(args[9]) != null ? Bukkit.getWorld(args[9])
                     : sender instanceof Player p ? p.getWorld() : Bukkit.getWorlds().get(0);
             boolean shared = args[args.length - 1].equalsIgnoreCase("shared");
             plugin.screens().place(name, page, new org.bukkit.Location(world, x, y, z), face, cols, rows, shared, 0);
-            say(sender, "Placed '" + name + "' at " + x + " " + y + " " + z + " facing " + face.name().toLowerCase(Locale.ROOT) + ".", NamedTextColor.GREEN);
+            say(sender, Messages.get("commands.placed-at", "name", name, "x", x, "y", y, "z", z, "facing", face.name().toLowerCase(Locale.ROOT)), NamedTextColor.GREEN);
         } catch (IllegalArgumentException e) {
-            say(sender, "Could not place it: " + e.getMessage(), NamedTextColor.RED);
+            say(sender, Messages.get("commands.not-placed", "error", e.getMessage()), NamedTextColor.RED);
         }
     }
 
@@ -264,10 +249,10 @@ final class UiCommand implements TabExecutor {
             }
         }
         if (name == null) {
-            say(sender, "Name the screen, or look at it: /mcgui remove [name]", NamedTextColor.RED);
+            say(sender, Messages.get("commands.remove-usage"), NamedTextColor.RED);
             return;
         }
-        say(sender, plugin.screens().remove(name) ? "Removed '" + name + "'." : "No screen called '" + name + "'.", NamedTextColor.GRAY);
+        say(sender, Messages.get(plugin.screens().remove(name) ? "commands.removed" : "commands.no-such-screen", "name", name), NamedTextColor.GRAY);
     }
 
     private static int number(String[] args, int i, int fallback) {

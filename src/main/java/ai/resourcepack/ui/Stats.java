@@ -1,5 +1,6 @@
 package ai.resourcepack.ui;
 
+import ai.resourcepack.ui.chat.Messages;
 import ai.resourcepack.ui.framework.platform.Platform;
 import ai.resourcepack.ui.framework.TickMeter;
 import ai.resourcepack.ui.framework.api.Cpu;
@@ -28,17 +29,16 @@ final class Stats {
         Renders r = plugin.renderers();
         ForkJoinPool pool = Cpu.pool();
         List<String> out = new ArrayList<>();
-        out.add(String.format(Locale.ROOT, "%d wall(s) with %d session(s), %d player(s) at a page; %.1f MB of map data sent.",
-                c[0], c[1], c[2], plugin.framework().bytesSent() / 1e6));
-        out.add(String.format(Locale.ROOT, "Server thread, last %d ticks: %.1f µs a tick (99th percentile %.1f, most %.1f), %.0f bytes allocated a tick.",
-                t.ticks(), t.meanMicros(), t.p99Micros(), t.maxMicros(), t.meanBytes()));
-        for (Renders.Kind k : Renders.Kind.values()) out.add("Jobs " + k.name().toLowerCase(Locale.ROOT) + ": " + r.times(k) + " (ms: median, 99th, most)");
-        out.add("Pictures given up for taking too long: " + RenderBudget.timedOut() + ". Kept first pictures: " + plugin.firstPictures().stats() + ".");
-        out.add(String.format(Locale.ROOT, "Hovers: %s; drawing ahead used %.1f s of CPU.", plugin.repaints().stats(), HoverAhead.spentNs() / 1e9));
-        out.add("Hover layers: " + ClientHovers.json() + ".");
-        out.add(String.format(Locale.ROOT, "Threads: %s; cpu-threads %d (%d running, %d queued).", threads(), pool.getParallelism(),
-                pool.getRunningThreadCount(), pool.getQueuedSubmissionCount() + pool.getQueuedTaskCount()));
-        out.add(String.format(Locale.ROOT, "Started in %.0f ms on the server thread; warmed up %.0f ms after.", plugin.enableMillis(), plugin.warmMillis()));
+        out.add(Messages.get("stats.screens", "walls", c[0], "sessions", c[1], "players", c[2], "megabytes", Messages.fixed(plugin.framework().bytesSent() / 1e6, 1)));
+        out.add(Messages.get("stats.server-thread", "ticks", t.ticks(), "mean", Messages.fixed(t.meanMicros(), 1), "high", Messages.fixed(t.p99Micros(), 1),
+                "most", Messages.fixed(t.maxMicros(), 1), "bytes", Messages.fixed(t.meanBytes(), 0)));
+        for (Renders.Kind k : Renders.Kind.values()) out.add(Messages.get("stats.jobs", "kind", k.name().toLowerCase(Locale.ROOT), "times", r.times(k)));
+        out.add(Messages.get("stats.pictures", "count", RenderBudget.timedOut(), "kept", plugin.firstPictures().stats()));
+        out.add(Messages.get("stats.hovers", "hovers", plugin.repaints().stats(), "seconds", Messages.fixed(HoverAhead.spentNs() / 1e9, 1)));
+        out.add(Messages.get("stats.hover-layers", "layers", ClientHovers.json()));
+        out.add(Messages.get("stats.threads", "threads", threads(), "most", pool.getParallelism(), "running", pool.getRunningThreadCount(),
+                "queued", pool.getQueuedSubmissionCount() + pool.getQueuedTaskCount()));
+        out.add(Messages.get("stats.start", "started", Messages.fixed(plugin.enableMillis(), 0), "warm", Messages.fixed(plugin.warmMillis(), 0)));
         return out;
     }
 

@@ -11,7 +11,7 @@ ui-alias: true
 
 # How MC GUI's messages look in chat: [MCGUI] in front, as the other ResourcePack AI
 # plugins do. Colours are #rrggbb, with or without the hash; anything that is not
-# one falls back to its default.
+# one falls back to its default. What they say, in any language, is in messages.yml.
 chat:
   # The word inside the brackets, in front of everything this plugin says.
   prefix: "MCGUI"

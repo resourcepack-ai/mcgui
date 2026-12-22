@@ -29,7 +29,7 @@ the example pages the plugin ships; `-Ponly=<name>` one page.
 | `html/text` | Fonts (bundled OFL fonts, `@font-face`, fallback per character) and text measuring |
 | `html` | `Page` (a file and everything it loads), `HtmlRenderer` (one call: style, lay out, paint) |
 | top level | The plugin: `MCGUIPlugin` and the `MCGUI` API, `PageStore` (the folder, live reload), `Session` (one player's page on one screen) and what it draws with (`FirstPictures`, `AnimFrames`, `ClientHovers`, `Renders`, `Forms`, `Keys`), `Screens` (walls and views), `Placeholders`, `Sounds`, `Heads`, `UiCommand` with `Stats` and `PageImport` |
-| `chat` | `Chat`: the plugin's messages in its palette (`chat:` in config.yml) |
+| `chat` | `Messages`: every word the plugin says, chat and console, by key out of `messages.yml` (`MessagesTest` holds the code to it). `Chat`: sends them in its palette (`chat:` in config.yml) |
 | `event` | `PageClickEvent`, `PageOpenEvent`, `PageCloseEvent`: the Bukkit events other plugins listen for |
 | `framework` | The pictures on walls and in views that pages are drawn through, and other plugins' API; its own notes are below |
 

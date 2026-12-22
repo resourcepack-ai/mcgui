@@ -1,5 +1,6 @@
 package ai.resourcepack.ui.framework;
 
+import ai.resourcepack.ui.chat.Messages;
 import ai.resourcepack.ui.framework.platform.Bedrock;
 import ai.resourcepack.ui.framework.platform.Platform;
 import ai.resourcepack.ui.framework.api.Canvas;
@@ -106,14 +107,14 @@ public final class Framework implements UIFramework, Listener {
         if (olderThan(version, 1, 21, 11)) {
             // 1.21.9 and 1.21.10 clients cannot tell they are seated (their shaders see no camera offset), and a
             // fullscreen view there is not something to ship.
-            plugin.getLogger().severe("MC GUI needs Spigot or Paper 1.21.11 or newer; this server is " + version + ".");
+            plugin.getLogger().severe(Messages.console("too-old", "version", version));
             return false;
         }
         try {
             ai.resourcepack.ui.framework.net.Names.init(version);
             nms = new Nms(plugin.getServer());
         } catch (ReflectiveOperationException | LinkageError e) {
-            plugin.getLogger().log(Level.SEVERE, "This server is not one MC GUI can drive (Spigot or Paper 1.21.11 or newer is needed): " + e, e);
+            plugin.getLogger().log(Level.SEVERE, Messages.console("unknown-server", "error", e), e);
             return false;
         }
         palette = new Palette(nms::mapColor, settings.dither);
@@ -172,7 +173,7 @@ public final class Framework implements UIFramework, Listener {
                 tasks.add(Threads.asyncTimer(plugin, check::run, 20 * 10, 20 * 30));
             }
         } catch (Exception e) {
-            plugin.getLogger().log(Level.SEVERE, "Could not build or serve the resource pack", e);
+            plugin.getLogger().log(Level.SEVERE, Messages.console("pack-not-built"), e);
         }
         pipeline = new Pipeline(nms, plugin.getLogger());
         wire = new ServerWire(nms, pipeline, settings.sharedCompression ? SharedCompression.create(ServerWire.packets(nms), plugin.getLogger()) : null);
@@ -260,9 +261,7 @@ public final class Framework implements UIFramework, Listener {
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             } catch (Exception e) {
-                plugin.getLogger().warning("Another plugin's pack that replaces Minecraft's text shader has changed since MC GUI started,"
-                        + " and MC GUI could not rebuild its pack with it (" + e.getMessage() + "). It tries again shortly;"
-                        + " a restart also does it.");
+                plugin.getLogger().warning(Messages.console("remerge-failed", "error", e.getMessage()));
             }
             return;
         }
@@ -270,10 +269,7 @@ public final class Framework implements UIFramework, Listener {
         for (ForeignShaders.Found f : now) {
             if (!seen.add(f.key())) continue;
             boolean same = built.mergedWith != null && built.mergedWith.plugin().equals(f.plugin());
-            plugin.getLogger().warning(f.label() + " replaces Minecraft's text shader, as MC GUI's pack does, and "
-                    + (same ? "has changed since MC GUI merged it in" : "was not there when MC GUI started")
-                    + ". Restart the server and MC GUI merges it into its own pack, so both draw; until then a player sees "
-                    + "whichever pack is on top.");
+            plugin.getLogger().warning(Messages.console(same ? "shader-changed" : "shader-new", "pack", f.label()));
         }
     }
 
@@ -288,12 +284,10 @@ public final class Framework implements UIFramework, Listener {
             }
             ForeignShaders.serverPack(plugin.getDataFolder().toPath()).ifPresent(f -> {
                 if (!seen.add(f.key())) return;
-                plugin.getLogger().warning("The server's resource pack (server.properties) replaces Minecraft's text shader, as MC GUI's pack"
-                        + " does. Restart the server and MC GUI merges it into its own pack, so both draw; until then its text effects"
-                        + " do not show for players with MC GUI's pack on top.");
+                plugin.getLogger().warning(Messages.console("server-pack-shader"));
             });
         } catch (Exception e) {
-            plugin.getLogger().info("Could not fetch the server's resource pack (server.properties) to merge its text shader: " + e.getMessage());
+            plugin.getLogger().info(Messages.console("server-pack-not-fetched", "error", e.getMessage()));
         }
     }
 
@@ -318,14 +312,14 @@ public final class Framework implements UIFramework, Listener {
         tasks.clear();
         if (playerTicks != null) playerTicks.stop();
         playerTicks = null;
-        if (views != null) step("close the open views", () -> views.closeAll(CloseReason.SHUTDOWN));
-        if (walls != null) step("remove the walls", walls::removeAll);
+        if (views != null) step("views", () -> views.closeAll(CloseReason.SHUTDOWN));
+        if (walls != null) step("walls", walls::removeAll);
         // After the views, whose closing still writes through them.
-        if (pipeline != null) step("take the handlers out of players' connections", () -> pipeline.close(Bukkit.getOnlinePlayers()));
-        if (sender != null) step("stop sending map pictures", sender::close);
-        if (wire != null) step("let go of the map compressor", wire::close);
-        if (pack != null) step("stop serving the resource pack", pack::close);
-        if (siblingShaders != null) step("stop reading sibling packs", siblingShaders::close);
+        if (pipeline != null) step("connections", () -> pipeline.close(Bukkit.getOnlinePlayers()));
+        if (sender != null) step("sender", sender::close);
+        if (wire != null) step("compressor", wire::close);
+        if (pack != null) step("pack", pack::close);
+        if (siblingShaders != null) step("sibling-packs", siblingShaders::close);
         siblingShaders = null;
         Cpu.shutdown();
         HandlerList.unregisterAll(this);
@@ -338,7 +332,7 @@ public final class Framework implements UIFramework, Listener {
         try {
             step.run();
         } catch (RuntimeException | LinkageError e) {
-            plugin.getLogger().log(Level.SEVERE, "Could not " + what, e);
+            plugin.getLogger().log(Level.SEVERE, Messages.console("not-stopped-" + what), e);
         }
     }
 
@@ -378,7 +372,7 @@ public final class Framework implements UIFramework, Listener {
                 try {
                     canvas = wall.content().canvas(viewer);
                 } catch (RuntimeException | LinkageError e) {
-                    plugin.getLogger().log(Level.WARNING, "A screen's content failed", e);
+                    plugin.getLogger().log(Level.WARNING, Messages.console("wall-failed"), e);
                     continue;
                 }
                 if (canvas == null) continue;
@@ -416,32 +410,24 @@ public final class Framework implements UIFramework, Listener {
         return walls.place(topLeft, facing, cols, rows, content);
     }
 
-    /** Why a Bedrock player gets no view: said to them, with no apostrophes (MC GUI's chat reads them as quotes). */
-    public static final String BEDROCK_REFUSAL = "Screens work in Minecraft Java Edition only: Bedrock Edition cannot load the resource pack they are drawn with.";
-    /** Why a player who declined the pack gets no view. */
-    private static final String PACK_DECLINED = "You have not loaded the resource pack that screens need.";
-    /** Why a player whose game failed to load the pack gets no view. */
-    private static final String PACK_FAILED = "Your game could not load the resource pack of this server, which screens need.";
-
     @Override
     public View openView(Player player, ViewContent content, ViewOptions options) {
         if (Threads.folia() && !Threads.owns(player)) throw new IllegalStateException("A view is opened from " + player.getName() + "'s own thread (on Folia, their region's)");
         // A view's picture hangs wherever it fills the player's view, often inside the ground, and only the pack's
         // shaders draw it in front of the world. Without the pack there is no view: never one cut out of the world.
-        // Said to the player (whoever opens a view for somebody else checks hasPack first), with no apostrophes,
-        // which MC GUI's chat reads as quotes.
+        // Said to the player (whoever opens a view for somebody else checks hasPack first).
         // Geyser tells the server a required pack loaded when it did not (a Bedrock game cannot load one), so a Bedrock
         // player is refused here whatever the pack says, before anything about them changes.
-        if (Bedrock.is(player)) throw new IllegalStateException(BEDROCK_REFUSAL);
+        if (Bedrock.is(player)) throw new IllegalStateException(Messages.get("players.bedrock"));
         if (!hasPack(player)) {
             if (pack != null && pack.offers()) {
                 pack.send(player);
-                throw new IllegalStateException("You have not loaded the resource pack that screens need. It has been offered to you again.");
+                throw new IllegalStateException(Messages.get("players.pack-offered-again"));
             }
             if (pack != null && pack.mergedElsewhere()) {
-                throw new IllegalStateException(pack.declined(player.getUniqueId()) ? PACK_DECLINED : PACK_FAILED);
+                throw new IllegalStateException(pack.declined(player.getUniqueId()) ? Messages.get("players.pack-not-loaded") : Messages.get("players.pack-failed"));
             }
-            throw new IllegalStateException("Screens need the MC GUI resource pack, which is turned off on this server (resource-pack.mode).");
+            throw new IllegalStateException(Messages.get("players.pack-off"));
         }
         // Our pack goes on top again if a sibling plugin's went over it; the view then waits for it (Views.packLoading).
         pack.raise(player);
@@ -454,7 +440,7 @@ public final class Framework implements UIFramework, Listener {
      */
     private String packLost(Player player) {
         if (hasPack(player)) return null;
-        return pack != null && pack.declined(player.getUniqueId()) ? PACK_DECLINED : PACK_FAILED;
+        return pack != null && pack.declined(player.getUniqueId()) ? Messages.get("players.pack-not-loaded") : Messages.get("players.pack-failed");
     }
 
     @Override
@@ -575,7 +561,7 @@ public final class Framework implements UIFramework, Listener {
             // The same session: a rejoin inside the wait has a wait of its own.
             if (Bukkit.getPlayer(id) != player || !awaitingOthers.remove(id)) return;
             if (joinOrder().waited(false)) {
-                plugin.getLogger().info("No other plugin has sent a resource pack at join for a while, so MC GUI sends its own at once again.");
+                plugin.getLogger().info(Messages.console("join-order-back"));
             }
             pack.send(player);
         }, OTHERS_WAIT_TICKS);
@@ -595,8 +581,7 @@ public final class Framework implements UIFramework, Listener {
         }
         Long joined = joinedAt.get(id);
         if (joined != null && System.currentTimeMillis() - joined < JOIN_WINDOW_MILLIS && joinOrder().sawLate()) {
-            plugin.getLogger().info("Another plugin sent " + player.getName() + " a resource pack just after MC GUI did. From the next join on,"
-                    + " MC GUI waits up to three seconds for that pack and sends its own after it, so players get one loading screen.");
+            plugin.getLogger().info(Messages.console("join-order-waits", "player", player.getName()));
         }
     }
 
@@ -643,9 +628,7 @@ public final class Framework implements UIFramework, Listener {
                 // Merged, the pack is another plugin's and its failure says nothing on the server otherwise: a merge
                 // that broke pack.mcmeta or a shader ends here, for every player.
                 if (pack.mergedElsewhere()) {
-                    plugin.getLogger().warning(e.getPlayer().getName() + "'s game could not load a resource pack this server sent ("
-                            + e.getStatus() + "), so screens will not open for them. With MC GUI merged into another plugin's pack, "
-                            + "see what MC GUI said about that pack at startup; the reason the game gives is in the player's own latest.log.");
+                    plugin.getLogger().warning(Messages.console("merged-pack-failed", "player", e.getPlayer().getName(), "status", e.getStatus()));
                 }
             }
             // Merged elsewhere, a discarded pack is usually the other plugin's being sent again, not ours going.

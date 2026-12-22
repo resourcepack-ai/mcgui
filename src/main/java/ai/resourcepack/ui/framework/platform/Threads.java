@@ -1,5 +1,6 @@
 package ai.resourcepack.ui.framework.platform;
 
+import ai.resourcepack.ui.chat.Messages;
 import ai.resourcepack.common.scheduler.Tasks;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Entity;
@@ -200,7 +201,7 @@ public final class Threads {
                 try {
                     tick.accept(p);
                 } catch (RuntimeException | LinkageError e) {
-                    plugin.getLogger().log(Level.SEVERE, "A tick for " + p.getName() + " failed", e);
+                    plugin.getLogger().log(Level.SEVERE, Messages.console("tick-failed", "player", p.getName()), e);
                 }
             }), 1, 1));
             if (old != null) old.cancel();

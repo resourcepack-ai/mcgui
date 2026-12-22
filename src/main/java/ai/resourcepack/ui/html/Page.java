@@ -1,5 +1,6 @@
 package ai.resourcepack.ui.html;
 
+import ai.resourcepack.ui.chat.Messages;
 import ai.resourcepack.ui.html.css.CssParser;
 import ai.resourcepack.ui.html.css.Declaration;
 import ai.resourcepack.ui.html.css.FontFace;
@@ -372,7 +373,7 @@ public final class Page implements Resources {
                 if (target == null) continue;
                 String css = sheet(target, loader);
                 if (css == null) {
-                    problems.add("Could not load stylesheet " + href);
+                    problems.add(Messages.console("page-stylesheet", "file", href));
                     continue;
                 }
                 noteSelectors(css);
@@ -404,11 +405,11 @@ public final class Page implements Resources {
             URI target = resolve(uri, src);
             if (target == null || !"file".equals(target.getScheme())) {
                 // A script from the web would be a second way to change what a page does after it was reviewed.
-                problems.add("Scripts load from the pages folder only: " + src);
+                problems.add(Messages.console("page-script-outside", "file", src));
                 continue;
             }
             String code = sheet(target, loader);
-            if (code == null) problems.add("Could not load script " + src);
+            if (code == null) problems.add(Messages.console("page-script", "file", src));
             else scripts.add(new Source(src, code));
         }
     }
@@ -427,7 +428,7 @@ public final class Page implements Resources {
         byte[] bytes = Files.readAllBytes(file);
         if (!lenient) return new Page(file, decode(bytes, false), loader);
         Page page = new Page(file, decode(bytes, true), loader);
-        page.problems.add(0, "Not UTF-8: read with U+FFFD in place of the bytes that are not");
+        page.problems.add(0, Messages.console("page-not-utf8"));
         return page;
     }
 
@@ -602,10 +603,10 @@ public final class Page implements Resources {
                 imageBytes.addAndGet(size);
                 animated |= p instanceof AnimatedPicture;
             } else if (!u.startsWith("data:")) {
-                problems.add("Could not load image " + u);
+                problems.add(Messages.console("page-image", "file", u));
             }
         }
-        if (over > 0) problems.add(over + " images not loaded: the page's images would take over " + (MAX_IMAGE_BYTES >> 20) + " MB decoded");
+        if (over > 0) problems.add(Messages.console("page-images-too-big", "count", over, "size", MAX_IMAGE_BYTES >> 20));
     }
 
     /** Notes a file: [uri] as one this page read, so that changing it loads the page again. */

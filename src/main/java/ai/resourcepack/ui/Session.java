@@ -1,5 +1,6 @@
 package ai.resourcepack.ui;
 
+import ai.resourcepack.ui.chat.Messages;
 import ai.resourcepack.ui.framework.OpenTrace;
 import ai.resourcepack.ui.framework.platform.Platform;
 import ai.resourcepack.ui.framework.platform.Threads;
@@ -320,7 +321,7 @@ public final class Session {
         plugin.pages().load(n).thenAcceptAsync(p -> {
             if (closed || navigation != nav) return;
             if (p != null) then.accept(p);
-            else if (tell != null && tell.isOnline()) Platform.actionBar(tell, Component.text("There is no page called " + n, NamedTextColor.RED));
+            else if (tell != null && tell.isOnline()) Platform.actionBar(tell, Component.text(Messages.get("players.no-such-page", "page", n), NamedTextColor.RED));
         }, serverThread);
     }
 
@@ -436,7 +437,7 @@ public final class Session {
         nextRefresh = Platform.tick() + refreshTicks;
         runScript(page);
         Player pl = player();
-        if (pl != null) Platform.actionBar(pl, Component.text("Could not show " + failed + ": see the console", NamedTextColor.RED));
+        if (pl != null) Platform.actionBar(pl, Component.text(Messages.get("players.could-not-show", "page", failed), NamedTextColor.RED));
         render();
     }
 
@@ -1087,7 +1088,7 @@ public final class Session {
                 pooled.shown(f);
                 AtomicInteger failed = FAILURES.remove(p);
                 if (failed != null && failed.get() > 1) {
-                    plugin.getLogger().info("Drew page " + name + " after " + failed.get() + " attempts that could not be drawn");
+                    plugin.getLogger().info(Messages.console("page-drawn-after", "page", name, "count", failed.get()));
                 }
                 cache = c;
                 if (plugin.debug()) {
@@ -1101,7 +1102,7 @@ public final class Session {
             } catch (RuntimeException | Error e) {
                 // Once per page revision: a page too heavy to draw fails on every hover and scroll, for every viewer.
                 int failures = FAILURES.computeIfAbsent(p, k -> new AtomicInteger()).incrementAndGet();
-                if (failures == 1) plugin.getLogger().warning("Could not draw page " + name + ": " + e + " (repeats are counted, not logged)");
+                if (failures == 1) plugin.getLogger().warning(Messages.console("page-not-drawn", "page", name, "error", e));
                 if (plugin.debug()) e.printStackTrace();
                 // Its pixels may be half painted: nothing drawn ahead over them will do.
                 hoverAhead.drop();
@@ -1965,7 +1966,7 @@ public final class Session {
             return;
         }
         if (!open(target, fragment, true, p) && p != null) {
-            Platform.actionBar(p, Component.text("There is no page called " + target, NamedTextColor.RED));
+            Platform.actionBar(p, Component.text(Messages.get("players.no-such-page", "page", target), NamedTextColor.RED));
         }
     }
 

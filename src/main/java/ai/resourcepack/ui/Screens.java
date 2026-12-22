@@ -1,5 +1,6 @@
 package ai.resourcepack.ui;
 
+import ai.resourcepack.ui.chat.Messages;
 import ai.resourcepack.ui.framework.OpenTrace;
 import ai.resourcepack.ui.framework.platform.Platform;
 import ai.resourcepack.ui.framework.platform.Threads;
@@ -191,7 +192,7 @@ public final class Screens implements Listener {
 
     /** Places (or replaces) screen [name]. A '.' in the name is refused: screens.yml would read it back as a path. */
     public Wall place(String name, String page, Location topLeft, BlockFace facing, int cols, int rows, boolean shared, double height) {
-        if (name.indexOf('.') >= 0) throw new IllegalArgumentException("a screen's name cannot have a '.' in it");
+        if (name.indexOf('.') >= 0) throw new IllegalArgumentException(Messages.get("commands.bad-screen-name"));
         Wall old = walls.remove(name.toLowerCase());
         if (old != null) old.remove();
         waiting.remove(name.toLowerCase());
@@ -238,14 +239,14 @@ public final class Screens implements Listener {
             if (s == null) continue;
             World world = Bukkit.getWorld(s.getString("world", ""));
             if (world == null) {
-                plugin.getLogger().info("Screen '" + key + "' is in world '" + s.getString("world") + "', which is not loaded; it goes up when that world loads");
+                plugin.getLogger().info(Messages.console("screen-waits", "name", key, "world", s.getString("world")));
                 waiting.put(key.toLowerCase(), s);
                 continue;
             }
             putBack(s, world);
         }
-        StartupNotes.say(plugin.getLogger(), "Screens", walls.size() + " placed",
-                "Placed " + walls.size() + (walls.size() == 1 ? " screen" : " screens"));
+        StartupNotes.say(plugin.getLogger(), "Screens", Messages.console("banner-screens", "count", walls.size()),
+                Messages.console("screens-placed", "count", walls.size()));
     }
 
     /** Places the screen saved as [s] in [world]; one that cannot be is kept as it was in screens.yml. */
@@ -258,7 +259,7 @@ public final class Screens implements Listener {
             w.screen = UIFramework.get().placeWall(w.topLeft, w.facing, w.cols, w.rows, w);
             walls.put(key.toLowerCase(), w);
         } catch (RuntimeException e) {
-            plugin.getLogger().warning("Could not put screen '" + key + "' back: " + e.getMessage());
+            plugin.getLogger().warning(Messages.console("screen-not-placed", "name", key, "error", e.getMessage()));
             waiting.put(key.toLowerCase(), s);
         }
     }
@@ -297,7 +298,7 @@ public final class Screens implements Listener {
             plugin.getDataFolder().mkdirs();
             yaml.save(file);
         } catch (IOException e) {
-            plugin.getLogger().warning("Could not save screens.yml: " + e.getMessage());
+            plugin.getLogger().warning(Messages.console("screens-not-saved", "error", e.getMessage()));
         }
     }
 
@@ -388,7 +389,7 @@ public final class Screens implements Listener {
             // Folia: seated from their own thread, as soon as it runs.
             Threads.on(plugin, player, () -> {
                 try {
-                    if (!openNow(player, n, problem)) problem.accept("No page called '" + page + "'.");
+                    if (!openNow(player, n, problem)) problem.accept(Messages.get("commands.no-such-page", "page", page));
                 } catch (IllegalStateException e) {
                     problem.accept(e.getMessage());
                 }
@@ -418,7 +419,7 @@ public final class Screens implements Listener {
             OpenTrace.Open trace = OpenTrace.of(id);
             if (trace != null) trace.mark(OpenTrace.Open.LOADED);
             try {
-                if (loaded == null || !seat(now, n, loaded)) problem.accept("Could not open '" + n + "': see the console.");
+                if (loaded == null || !seat(now, n, loaded)) problem.accept(Messages.get("commands.could-not-open", "page", n));
             } catch (IllegalStateException e) {
                 problem.accept(e.getMessage());
             }

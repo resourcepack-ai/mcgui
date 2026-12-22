@@ -39,8 +39,8 @@ public final class Chat {
      */
     private static final Pattern COMMAND = Pattern.compile(
             "/(?:mcgui|gui|ui)\\b(?: [a-z]+)?(?: (?:<[^>\\s]+>|\\[[^\\]\\s]+\\]|[A-Za-z0-9_]+(?:\\|[A-Za-z0-9_]+)+))*");
-    /** A name in single quotes: a page or a screen. */
-    private static final Pattern QUOTED = Pattern.compile("'([^'\\s][^']*)'");
+    /** A name in single quotes: a page or a screen. A quote inside a word is an apostrophe, and starts none. */
+    private static final Pattern QUOTED = Pattern.compile("(?<![\\p{L}\\p{N}])'([^'\\s][^']*)'(?!\\p{L})");
 
     private Chat() {}
 
@@ -85,6 +85,7 @@ public final class Chat {
 
     /** A line under a message: indented, no prefix. */
     public static void detail(CommandSender to, String text) {
+        if (text.isEmpty()) return;
         Platform.send(to, Component.text().append(Component.text("  ")).append(words(text, style.body)).build());
     }
 
@@ -109,6 +110,8 @@ public final class Chat {
 
     /** A message: red is a problem, green done, yellow a warning, anything else the ordinary grey. */
     public static boolean say(CommandSender to, String text, NamedTextColor kind) {
+        // Emptied in messages.yml: not said.
+        if (text.isEmpty()) return true;
         Style s = style;
         TextColor color = kind == NamedTextColor.RED ? s.error : kind == NamedTextColor.GREEN ? s.success : kind == NamedTextColor.YELLOW ? s.warning : s.body;
         Platform.send(to, Component.text().append(prefix()).append(words(text, color)).build());
@@ -144,7 +147,25 @@ public final class Chat {
     public static Component command(String command) {
         return Component.text(command, style.command)
                 .clickEvent(ClickEvent.suggestCommand(fillable(command)))
-                .hoverEvent(HoverEvent.showText(Component.text("Click to put it in the chat box", style.body)));
+                .hoverEvent(HoverEvent.showText(Component.text(Messages.get("commands.click-to-type"), style.body)));
+    }
+
+    /** [text] in the ordinary grey, with each of its {placeholders} a component: its name, then the component. */
+    public static Component with(String text, Object... parts) {
+        TextComponent.Builder out = Component.text();
+        int from = 0;
+        for (int open = text.indexOf('{'); open >= 0; open = text.indexOf('{', open + 1)) {
+            int close = text.indexOf('}', open);
+            if (close < 0) break;
+            for (int i = 0; i + 1 < parts.length; i += 2) {
+                if (!text.substring(open + 1, close).equals(parts[i])) continue;
+                out.append(words(text.substring(from, open), style.body)).append((Component) parts[i + 1]);
+                from = close + 1;
+                open = close;
+                break;
+            }
+        }
+        return out.append(words(text.substring(from), style.body)).build();
     }
 
     /** What goes in the chat box: the command up to its first part to fill in, or all of it. */
