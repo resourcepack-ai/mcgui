@@ -1,5 +1,6 @@
 package ai.resourcepack.ui.framework.net;
 
+import ai.resourcepack.ui.chat.Messages;
 import ai.resourcepack.ui.framework.api.Canvas;
 import ai.resourcepack.ui.framework.OpenTrace;
 import ai.resourcepack.ui.framework.world.MapPool;
@@ -296,7 +297,7 @@ public final class MapSender implements AutoCloseable {
         long now = System.nanoTime();
         if (now - lastWarning > 60_000_000_000L) {
             lastWarning = now;
-            log.log(Level.WARNING, "Sending map pictures failed (shown at most once a minute)", e);
+            log.log(Level.WARNING, Messages.console("maps-not-sent"), e);
         }
     }
 

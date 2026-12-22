@@ -1,5 +1,6 @@
 package ai.resourcepack.ui.script;
 
+import ai.resourcepack.ui.chat.Messages;
 import ai.resourcepack.ui.framework.api.Canvas;
 import ai.resourcepack.ui.html.HtmlRenderer;
 import ai.resourcepack.ui.html.Page;
@@ -123,7 +124,7 @@ public final class ScriptEngine {
                 failedAt = System.nanoTime();
                 if (!failedOnce || log == null) {
                     failedOnce = true;
-                    if (log != null) log.log(Level.WARNING, "Pages with scripts show without them: " + e.getMessage(), e instanceof IOException ? null : e);
+                    if (log != null) log.log(Level.WARNING, Messages.console("no-scripts", "error", e.getMessage()), e instanceof IOException ? null : e);
                 }
             }
         }
@@ -139,7 +140,7 @@ public final class ScriptEngine {
             try {
                 w.accept(made);
             } catch (RuntimeException e) {
-                if (log != null) log.log(Level.WARNING, "A script could not start", e);
+                if (log != null) log.log(Level.WARNING, Messages.console("script-not-started"), e);
             }
         }
     }
@@ -153,26 +154,26 @@ public final class ScriptEngine {
         }
         Properties info = new Properties();
         try (InputStream in = ScriptEngine.class.getResourceAsStream("/script-engine.properties")) {
-            if (in == null) throw new IOException("this build of MC GUI names no script engine");
+            if (in == null) throw new IOException(Messages.console("no-script-engine"));
             info.load(in);
         }
         String version = info.getProperty("version"), sha = info.getProperty("sha256");
-        if (version == null || sha == null || libs == null) throw new IOException("this build of MC GUI names no script engine");
+        if (version == null || sha == null || libs == null) throw new IOException(Messages.console("no-script-engine"));
         String file = "MCGUI-scripts-" + version + ".jar";
         Path jar = libs.resolve(file);
         if (!Files.isRegularFile(jar) || !sha.equalsIgnoreCase(sha256(jar))) {
             Files.createDirectories(libs);
-            if (log != null) log.info("Fetching the script engine for pages with scripts (" + file + ", once)");
+            if (log != null) log.info(Messages.console("engine-fetching", "file", file));
             HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).followRedirects(HttpClient.Redirect.NORMAL).build();
             HttpResponse<byte[]> res = http.send(HttpRequest.newBuilder(URI.create(CDN + file)).timeout(Duration.ofSeconds(120)).GET().build(),
                     HttpResponse.BodyHandlers.ofByteArray());
             if (res.statusCode() != 200) {
-                throw new IOException("could not fetch " + CDN + file + " (HTTP " + res.statusCode() + "). Download it into " + libs + " by hand");
+                throw new IOException(Messages.console("engine-not-fetched", "url", CDN + file, "status", res.statusCode(), "folder", libs));
             }
             byte[] body = res.body();
             String got = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(body));
             // The engine runs on the server: anything but the very file this build was made with is refused.
-            if (!sha.equalsIgnoreCase(got)) throw new IOException(CDN + file + " is not the file this build of MC GUI was made with (its SHA-256 differs)");
+            if (!sha.equalsIgnoreCase(got)) throw new IOException(Messages.console("engine-differs", "url", CDN + file));
             Path part = libs.resolve(file + ".part");
             Files.write(part, body);
             Files.move(part, jar, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
@@ -192,7 +193,7 @@ public final class ScriptEngine {
         synchronized (ScriptEngine.class) {
             loader = l;
         }
-        if (log != null) log.info("Script engine " + version + " ready");
+        if (log != null) log.info(Messages.console("engine-ready", "version", version));
         return f;
     }
 

@@ -1,5 +1,6 @@
 package ai.resourcepack.ui.framework.pack;
 
+import ai.resourcepack.ui.chat.Messages;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -183,18 +184,18 @@ final class ShaderCode {
         List<String> calls = new ArrayList<>();
         for (String stmt : ourMain.split(";")) {
             Matcher c = BARE_CALL.matcher(stmt.strip());
-            if (!c.matches() || !ourFunctions.contains(c.group(1))) return new Missing("a call of MC GUI's main from the shader's own main");
+            if (!c.matches() || !ourFunctions.contains(c.group(1))) return new Missing(Messages.console("lacks-main"));
             calls.add(c.group(1));
         }
         for (String call : calls) {
-            if (!reached.contains(call)) return new Missing("a call of " + call + "() from the shader's own main");
+            if (!reached.contains(call)) return new Missing(Messages.console("lacks-call", "function", call));
         }
         return null;
     }
 
     private static String describe(String piece) {
         Matcher f = FUNCTION.matcher(piece);
-        if (f.matches()) return "the function " + f.group(1) + "()";
+        if (f.matches()) return Messages.console("lacks-function", "function", f.group(1));
         String one = piece.length() > 80 ? piece.substring(0, 77) + "..." : piece;
         return "\"" + one + "\"";
     }

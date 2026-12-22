@@ -1,5 +1,6 @@
 package ai.resourcepack.ui.framework.pack;
 
+import ai.resourcepack.ui.chat.Messages;
 import ai.resourcepack.common.host.PackUploader;
 import ai.resourcepack.ui.framework.Settings;
 import ai.resourcepack.ui.framework.api.Pointer;
@@ -107,8 +108,8 @@ public final class ResourcePack implements AutoCloseable {
         Files.write(dataFolder.resolve("pack.zip"), bytes);
         // ItemsAdder merges another plugin's pack from a folder, never a zip (merge_other_plugins_resourcepacks_folders).
         if (settings.packMode == Settings.PackMode.EXTERNAL) unpack(bytes, dataFolder.resolve(FOLDER), logger);
-        ai.resourcepack.ui.StartupNotes.say(logger, "Pack", "Built, " + Math.max(1, bytes.length / 1024) + " KB (pack.zip)",
-                "Resource pack built: " + bytes.length + " bytes, sha1 " + sha1 + " (also written to pack.zip)");
+        ai.resourcepack.ui.StartupNotes.say(logger, "Pack", Messages.console("banner-pack", "size", Math.max(1, bytes.length / 1024)),
+                Messages.console("pack-built", "bytes", bytes.length, "sha1", sha1));
     }
 
     private record Merged(byte[] zip, ForeignShaders.Found with) {}
@@ -123,22 +124,19 @@ public final class ResourcePack implements AutoCloseable {
             if (!r.merged().isEmpty()) {
                 zip = r.zip();
                 with = theirs;
-                ai.resourcepack.ui.StartupNotes.say(logger, "Shaders", "Merged with " + theirs.plugin() + "'s, so both draw",
-                        "Merged " + theirs.label() + "'s text shader into MC GUI's pack, so both draw, for "
-                                + String.join(", ", r.merged()) + ".");
+                ai.resourcepack.ui.StartupNotes.say(logger, "Shaders", Messages.console("banner-merged", "plugin", theirs.plugin()),
+                        Messages.console("merged", "pack", theirs.label(), "versions", String.join(", ", r.merged())));
             }
             for (String why : r.refused()) {
-                logger.warning("Could not merge " + theirs.label() + "'s text shader with MC GUI's for " + why
-                        + " There, a player sees whichever of the two packs is on top: MC GUI's pages or " + theirs.plugin() + "'s text shader, not both.");
+                logger.warning(Messages.console("not-merged", "pack", theirs.label(), "why", why, "plugin", theirs.plugin()));
             }
             return new Merged(zip, with);
         }
         if (settings.mergeShaders && foreign.size() > 1) {
             List<String> who = new ArrayList<>();
             for (ForeignShaders.Found f : foreign) who.add(f.label());
-            ai.resourcepack.ui.StartupNotes.warn(logger, "Shaders", "Several plugins replace the text shader: nothing merged",
-                    "More than one other plugin's pack replaces Minecraft's text shader (" + String.join(", ", who)
-                            + "), and MC GUI can merge its own with one of them, not several. A player sees whichever pack is on top.");
+            ai.resourcepack.ui.StartupNotes.warn(logger, "Shaders", Messages.console("banner-several-shaders"),
+                    Messages.console("several-shaders", "packs", String.join(", ", who)));
         }
         return new Merged(own, null);
     }
@@ -179,7 +177,7 @@ public final class ResourcePack implements AutoCloseable {
         // A failed upload leaves mergedFrom as it was, so the next look tries again.
         if (settings.packMode == Settings.PackMode.UPLOAD && http == null) {
             PackUploader up = uploader;
-            if (up == null) throw new IOException("the pack host has not been reached yet");
+            if (up == null) throw new IOException(Messages.console("no-host-yet"));
             hosted = up.ensure(newSha, m.zip(), "the MC GUI pack");
         }
         bytes = m.zip();
@@ -187,8 +185,7 @@ public final class ResourcePack implements AutoCloseable {
         mergedWith = m.with();
         mergedFrom = now;
         Files.write(dataFolder.resolve("pack.zip"), bytes);
-        logger.info("Resource pack rebuilt with what other plugins' packs hold now: " + bytes.length + " bytes, sha1 " + sha1
-                + ". Players online are sent it again.");
+        logger.info(Messages.console("pack-rebuilt", "bytes", bytes.length, "sha1", sha1));
         return true;
     }
 
@@ -201,9 +198,8 @@ public final class ResourcePack implements AutoCloseable {
             case SERVE -> {
                 serve();
                 if (settings.packPublicUrl.isBlank()) {
-                    ai.resourcepack.ui.StartupNotes.warn(logger, "Pack link", "public-url is blank, so only a player on this machine can download the pack: set it, or set mode to upload",
-                            "resource-pack.public-url is blank, so players are sent http://127.0.0.1:" + settings.packPort
-                                    + "/pack.zip, which only works for a player on this machine. Set public-url, or set mode to upload.");
+                    ai.resourcepack.ui.StartupNotes.warn(logger, "Pack link", Messages.console("banner-no-url"),
+                            Messages.console("no-url", "port", settings.packPort));
                 }
             }
             case UPLOAD -> {
@@ -216,15 +212,14 @@ public final class ResourcePack implements AutoCloseable {
                 });
                 // Now, then every few hours: keeps the pack on the host, and tries a failed upload again.
                 uploads.scheduleWithFixedDelay(() -> host(uploader, onHosted), 0, TOUCH_HOURS, TimeUnit.HOURS);
-                ai.resourcepack.ui.StartupNotes.say(logger, "Hosting", "On packs.resourcepack.ai", "Hosting the resource pack on packs.resourcepack.ai");
+                ai.resourcepack.ui.StartupNotes.say(logger, "Hosting", Messages.console("banner-hosting"), Messages.console("hosting"));
             }
             case EXTERNAL -> ai.resourcepack.ui.StartupNotes.say(logger, "Pack", settings.packPublicUrl.isBlank()
-                            ? "External: merge plugins/MCGUI/" + FOLDER + " into your pack plugin's"
-                            : "External: players are sent public-url",
+                            ? Messages.console("banner-external-merge", "folder", FOLDER)
+                            : Messages.console("banner-external-url"),
                     settings.packPublicUrl.isBlank()
-                            ? "resource-pack.mode is external with no public-url: merge plugins/MCGUI/" + FOLDER
-                                    + " (or pack.zip) into another plugin's pack, which players must load for pages to open"
-                            : "resource-pack.mode is external: players are sent " + settings.packPublicUrl);
+                            ? Messages.console("external-merge", "folder", FOLDER)
+                            : Messages.console("external-url", "url", settings.packPublicUrl));
             default -> {}
         }
     }
@@ -240,7 +235,7 @@ public final class ResourcePack implements AutoCloseable {
                 hosted = link;
             }
             if (first) {
-                if (http != null) logger.info("The resource pack is on packs.resourcepack.ai now: players are sent it from there.");
+                if (http != null) logger.info(Messages.console("hosted-again"));
                 onHosted.run();
             }
         } catch (InterruptedException e) {
@@ -250,15 +245,12 @@ public final class ResourcePack implements AutoCloseable {
             if (hosted != null || http != null) return;
             try {
                 serve();
-                logger.warning("Could not put the resource pack on packs.resourcepack.ai (" + e.getMessage() + "), so this server is serving it on port "
-                        + settings.packPort + " meanwhile" + (settings.packPublicUrl.isBlank()
-                        ? ". With public-url blank, only a player on this machine can download it from there." : ".")
-                        + " The upload is tried again every " + TOUCH_HOURS + " hours.");
+                logger.warning(Messages.console(settings.packPublicUrl.isBlank() ? "not-hosted-no-url" : "not-hosted",
+                        "error", e.getMessage(), "port", settings.packPort, "hours", TOUCH_HOURS));
                 onHosted.run();
             } catch (IOException bind) {
-                logger.warning("Could not put the resource pack on packs.resourcepack.ai (" + e.getMessage() + "), nor serve it on port "
-                        + settings.packPort + " (" + bind.getMessage() + "), so players are not sent it. The upload is tried again every "
-                        + TOUCH_HOURS + " hours.");
+                logger.warning(Messages.console("not-hosted-nor-served", "error", e.getMessage(),
+                        "port", settings.packPort, "port-error", bind.getMessage(), "hours", TOUCH_HOURS));
             }
         }
     }
@@ -266,8 +258,8 @@ public final class ResourcePack implements AutoCloseable {
     private synchronized void serve() throws IOException {
         if (http != null) return;
         http = new PackServer(settings.packBind, settings.packPort, () -> bytes);
-        ai.resourcepack.ui.StartupNotes.say(logger, "Serving", "The resource pack on " + settings.packBind + ":" + settings.packPort,
-                "Serving the resource pack on " + settings.packBind + ":" + settings.packPort);
+        ai.resourcepack.ui.StartupNotes.say(logger, "Serving", Messages.console("banner-serving", "address", settings.packBind, "port", settings.packPort),
+                Messages.console("serving", "address", settings.packBind, "port", settings.packPort));
     }
 
     private String url() {
@@ -398,7 +390,7 @@ public final class ResourcePack implements AutoCloseable {
         if (Files.exists(dir)) {
             // Only ever a folder this wrote: anything else in its place is somebody's, and left alone.
             if (!Files.isRegularFile(mcmeta) || !Files.readString(mcmeta).contains("\"MC GUI\"")) {
-                logger.warning("plugins/MCGUI/" + FOLDER + " is not the pack MC GUI unpacks, so it was left as it is");
+                logger.warning(Messages.console("folder-not-ours", "folder", FOLDER));
                 return;
             }
             try (Stream<Path> walk = Files.walk(dir)) {
@@ -566,7 +558,7 @@ public final class ResourcePack implements AutoCloseable {
             String file = f.getFileName().toString();
             String name = file.substring(0, file.length() - ".png".length()).toLowerCase(Locale.ROOT);
             if (!CURSOR_NAME.matcher(name).matches()) {
-                logger.warning("Cursor " + file + " left out: a cursor's name may only have letters, digits, _ and -");
+                logger.warning(Messages.console("cursor-name", "file", file));
                 continue;
             }
             BufferedImage image;
@@ -576,23 +568,24 @@ public final class ResourcePack implements AutoCloseable {
                 image = null;
             }
             if (image == null) {
-                logger.warning("Cursor " + file + " left out: it is not a picture this server can read");
+                logger.warning(Messages.console("cursor-not-a-picture", "file", file));
                 continue;
             }
             if (image.getWidth() > CURSOR_MAX_SIDE || image.getHeight() > CURSOR_MAX_SIDE) {
-                logger.warning("Cursor " + file + " left out: it is " + image.getWidth() + "x" + image.getHeight() + ", more than " + CURSOR_MAX_SIDE + " a side");
+                logger.warning(Messages.console("cursor-too-big", "file", file, "width", image.getWidth(), "height", image.getHeight(), "most", CURSOR_MAX_SIDE));
                 continue;
             }
             BufferedImage argb = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_ARGB);
             argb.getGraphics().drawImage(image, 0, 0, null);
             if (Pointer.load(name, argb) == null) {
-                logger.warning("Cursor " + file + " left out: " + (image.getHeight() <= Pointer.ASCENT
-                        ? "a cursor must be at least " + (Pointer.ASCENT + 1) + " pixels tall" : "the pack holds " + Pointer.MAX_CUSTOM + " cursors at most"));
+                logger.warning(image.getHeight() <= Pointer.ASCENT
+                        ? Messages.console("cursor-too-short", "file", file, "least", Pointer.ASCENT + 1)
+                        : Messages.console("cursor-too-many", "file", file, "most", Pointer.MAX_CUSTOM));
                 continue;
             }
             loaded.add(name);
         }
-        if (!loaded.isEmpty()) logger.info("Cursors in the pack: " + String.join(", ", loaded) + " (a page asks for one with cursor: url(<name>.png))");
+        if (!loaded.isEmpty()) logger.info(Messages.console("cursors-loaded", "cursors", String.join(", ", loaded)));
     }
 
     /** A sound's name: lower case, digits, {@code _ - . /}, as the game takes in a resource location. */
@@ -614,7 +607,7 @@ public final class ResourcePack implements AutoCloseable {
             String name = dir.relativize(f).toString().replace(File.separatorChar, '/');
             name = name.substring(0, name.length() - ".ogg".length());
             if (!SOUND_NAME.matcher(name).matches()) {
-                logger.warning("Sound " + name + ".ogg left out: a sound's name may only have lower case letters, digits and _ - . /");
+                logger.warning(Messages.console("sound-name", "name", name));
                 continue;
             }
             e.put("assets/uiengine/sounds/" + name + ".ogg", Files.readAllBytes(f));
@@ -622,7 +615,7 @@ public final class ResourcePack implements AutoCloseable {
         }
         if (events.isEmpty()) return;
         e.put("assets/uiengine/sounds.json", "{\n" + String.join(",\n", events) + "\n}\n");
-        logger.info("Sounds in the pack: " + events.size() + " (uiengine:<name>)");
+        logger.info(Messages.console("sounds-loaded", "count", events.size()));
     }
 
     /** Every pointer glyph side by side, the font's one row. */

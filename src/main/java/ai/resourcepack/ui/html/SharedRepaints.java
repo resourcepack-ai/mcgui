@@ -1,5 +1,6 @@
 package ai.resourcepack.ui.html;
 
+import ai.resourcepack.ui.chat.Messages;
 import ai.resourcepack.ui.html.paint.Painter;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -314,11 +315,10 @@ public final class SharedRepaints {
 
     public synchronized String stats() {
         long asked = hits + drawn;
-        return String.format(java.util.Locale.ROOT,
-                "%d hover repaints kept (%.1f MiB); %d of %d hovers (%.0f%%) taken from them, %d of those after waiting, %.1f s of drawing saved; "
-                        + "%d drawn whole; %d drawn ahead, %d of them used (%.0f%%)",
-                kept.size(), bytes / 1048576.0, hits, asked, asked == 0 ? 0.0 : 100.0 * hits / asked, waits, savedNs / 1e9,
-                wholes, ahead, aheadUsed, ahead == 0 ? 0.0 : 100.0 * aheadUsed / ahead);
+        return Messages.get("stats.repaints",
+                "kept", kept.size(), "megabytes", Messages.fixed(bytes / 1048576.0, 1), "taken", hits, "asked", asked,
+                "taken-percent", Messages.fixed(asked == 0 ? 0.0 : 100.0 * hits / asked, 0), "waited", waits, "saved", Messages.fixed(savedNs / 1e9, 1),
+                "whole", wholes, "ahead", ahead, "used", aheadUsed, "used-percent", Messages.fixed(ahead == 0 ? 0.0 : 100.0 * aheadUsed / ahead, 0));
     }
 
     /** The same as {@link #stats}, as one JSON object (for /mcgui stats json and the bench). */

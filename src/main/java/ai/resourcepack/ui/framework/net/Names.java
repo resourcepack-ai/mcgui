@@ -1,5 +1,6 @@
 package ai.resourcepack.ui.framework.net;
 
+import ai.resourcepack.ui.chat.Messages;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -36,7 +37,7 @@ public final class Names {
         }
         String resource = "/spigot-names/" + version + ".txt";
         try (InputStream in = Names.class.getResourceAsStream(resource)) {
-            if (in == null) throw new ClassNotFoundException("MC GUI has no names for Spigot " + version + " (it knows 1.21.11, and 26.1 on)");
+            if (in == null) throw new ClassNotFoundException(Messages.console("unknown-spigot", "version", version));
             Map<String, String> runtime = new HashMap<>(), mojang = new HashMap<>(), members = new HashMap<>();
             BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
             for (String line; (line = r.readLine()) != null; ) {
