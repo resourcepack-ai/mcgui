@@ -56,6 +56,8 @@ sourceSets {
     }
 }
 
+def commonVersion = '0.10.0'
+
 dependencies {
     // JavaScript, interpreted, with no access to Java: in the script engine's jar only, relocated as the plugin's libraries are.
     scriptsImplementation 'org.mozilla:rhino:1.9.1'
@@ -68,7 +70,7 @@ dependencies {
     implementation 'org.jsoup:jsoup:1.23.2'
     implementation 'com.github.weisj:jsvg:2.2.0'
     // The anonymous usage count. Shaded and relocated below, so it never meets another plugin's copy.
-    implementation 'ai.resourcepack:common:0.10.0'
+    implementation "ai.resourcepack:common:$commonVersion"
     // Adventure, for building chat. Spigot has none and Paper's must never meet ours, so it is shaded and
     // relocated below; messages leave as BungeeCord chat, which both servers ship (platform/Platform). Gson
     // is the server's on both.
@@ -353,6 +355,8 @@ if (paperServer != null) {
         paperTestImplementation fileTree("$paperServer/libraries") { include '**/*.jar' }
         paperTestImplementation 'org.junit.jupiter:junit-jupiter:5.11.0'
         paperTestRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+        // The plugin's classes read its messages through the shared library, which the shipped jar carries inside it.
+        paperTestRuntimeOnly "ai.resourcepack:common:$commonVersion"
     }
     def java25 = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
     tasks.named('compilePaperTestJava') {
