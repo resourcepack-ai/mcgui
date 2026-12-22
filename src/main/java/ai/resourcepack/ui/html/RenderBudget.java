@@ -1,5 +1,6 @@
 package ai.resourcepack.ui.html;
 
+import ai.resourcepack.ui.chat.Messages;
 import java.lang.management.ManagementFactory;
 import java.lang.management.ThreadMXBean;
 import java.util.concurrent.atomic.AtomicLong;
@@ -90,7 +91,7 @@ public final class RenderBudget {
     }
 
     private RenderAbandoned abandoned() {
-        return new RenderAbandoned(timedOut ? "took longer than " + millis + " ms to draw (render-timeout)" : "the render was given up");
+        return new RenderAbandoned(timedOut ? Messages.console("page-too-slow", "ms", millis) : Messages.console("page-given-up"));
     }
 
     /** How many renders have been given up for taking too long, since the server started. */

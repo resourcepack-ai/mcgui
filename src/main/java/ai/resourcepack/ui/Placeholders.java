@@ -1,5 +1,6 @@
 package ai.resourcepack.ui;
 
+import ai.resourcepack.ui.chat.Messages;
 import ai.resourcepack.ui.framework.platform.Platform;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
@@ -229,7 +230,7 @@ public final class Placeholders {
             String token = m.group();
             String value = apply(token, player);
             if (!value.equals(token) && value.chars().anyMatch(c -> Character.isWhitespace(c) || Character.isSpaceChar(c) || c == ';')) {
-                log.warning("Not running console command '" + command + "': " + token + " is '" + value + "', which has a space or ';' in it");
+                log.warning(Messages.console("command-not-run", "command", command, "placeholder", token, "value", value));
                 return null;
             }
             m.appendReplacement(out, Matcher.quoteReplacement(value));

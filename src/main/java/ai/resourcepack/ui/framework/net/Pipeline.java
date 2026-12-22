@@ -1,5 +1,6 @@
 package ai.resourcepack.ui.framework.net;
 
+import ai.resourcepack.ui.chat.Messages;
 import ai.resourcepack.ui.framework.api.HudParts;
 import ai.resourcepack.ui.framework.world.MapWall;
 import io.netty.channel.Channel;
@@ -325,7 +326,7 @@ public final class Pipeline {
                 int id = nms.usedEntity(msg);
                 if (id >= 0) used.accept(id);
             } catch (RuntimeException e) {
-                log.log(Level.WARNING, "Could not read a click on an entity", e);
+                log.log(Level.WARNING, Messages.console("click-not-read"), e);
             }
             ctx.fireChannelRead(msg);
         }
@@ -378,7 +379,7 @@ public final class Pipeline {
                 if (push != null) pushed.accept(push);
                 else if (popped != null && msg != null && msg.getClass().getSimpleName().equals(POP_PACKET)) popped.accept(popId(msg));
             } catch (RuntimeException e) {
-                log.log(Level.WARNING, "Could not read a resource pack sent to a player", e);
+                log.log(Level.WARNING, Messages.console("sent-pack-not-read"), e);
             }
             ctx.write(msg, promise);
         }
@@ -558,7 +559,7 @@ public final class Pipeline {
                     out = nms.pointFrames(msg, this::mapOf);
                 } catch (RuntimeException e) {
                     // Never take the connection down with it: the frame then shows its own map until the next change.
-                    if (!warned) log.log(Level.WARNING, "Could not point a frame sent afresh at its map", e);
+                    if (!warned) log.log(Level.WARNING, Messages.console("frame-not-pointed"), e);
                     warned = true;
                 }
             }
@@ -605,7 +606,7 @@ public final class Pipeline {
                     }
                 } catch (RuntimeException e) {
                     // Never take the connection down with it.
-                    log.log(Level.WARNING, "A view's mouse handler failed", e);
+                    log.log(Level.WARNING, Messages.console("mouse-failed"), e);
                 }
             }
             ctx.fireChannelRead(msg);

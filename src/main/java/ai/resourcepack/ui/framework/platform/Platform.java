@@ -1,5 +1,6 @@
 package ai.resourcepack.ui.framework.platform;
 
+import ai.resourcepack.ui.chat.Messages;
 import ai.resourcepack.common.scheduler.Tasks;
 import ai.resourcepack.ui.framework.net.Reflect;
 import net.kyori.adventure.text.Component;
@@ -290,7 +291,7 @@ public final class Platform {
                 return;
             } catch (Throwable t) {
                 textByJson = false;
-                Bukkit.getLogger().warning("[MCGUI] Text displays get legacy text on this server, without their font: " + t);
+                Bukkit.getLogger().warning(Messages.console("no-display-fonts", "error", t));
             }
         }
         display.setText(LEGACY.serialize(text));

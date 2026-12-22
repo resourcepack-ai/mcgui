@@ -1,5 +1,6 @@
 package ai.resourcepack.ui.framework;
 
+import ai.resourcepack.ui.chat.Messages;
 import ai.resourcepack.ui.framework.platform.Platform;
 import ai.resourcepack.ui.framework.api.Canvas;
 import ai.resourcepack.ui.framework.api.Click;
@@ -65,7 +66,7 @@ public final class FrameworkCommand implements TabExecutor {
     /** Whether the sender holds {@code node}; tells them which one they lack when not. */
     private static boolean permitted(CommandSender sender, String node) {
         if (sender.hasPermission(node)) return true;
-        say(sender, "You need " + node + " for that.", NamedTextColor.RED);
+        say(sender, Messages.get("commands.no-permission", "permission", node), NamedTextColor.RED);
         return false;
     }
 
@@ -76,15 +77,15 @@ public final class FrameworkCommand implements TabExecutor {
         switch (sub) {
             case "test" -> test(sender, args);
             case "fov" -> {
-                if (!(sender instanceof Player p)) return say(sender, "Only players have a field of view.", NamedTextColor.RED);
-                if (args.length < 2) return say(sender, "Your FOV here is " + plugin.views().fovOf(p) + ". Set it with /mcgui fov <degrees> to match your video settings.", NamedTextColor.GRAY);
+                if (!(sender instanceof Player p)) return say(sender, Messages.get("commands.fov-players-only"), NamedTextColor.RED);
+                if (args.length < 2) return say(sender, Messages.get("commands.fov-is", "degrees", plugin.views().fovOf(p)), NamedTextColor.GRAY);
                 try {
                     int fov = Integer.parseInt(args[1]);
                     if (fov < 30 || fov > 110) throw new NumberFormatException();
                     plugin.views().setFov(p, fov);
-                    say(sender, "Views now fit a " + fov + "° field of view.", NamedTextColor.GREEN);
+                    say(sender, Messages.get("commands.fov-set", "degrees", fov), NamedTextColor.GREEN);
                 } catch (NumberFormatException e) {
-                    say(sender, "FOV is a whole number from 30 to 110.", NamedTextColor.RED);
+                    say(sender, Messages.get("commands.fov-range"), NamedTextColor.RED);
                 }
             }
             case "pointer" -> pointer(sender, args);
@@ -94,10 +95,10 @@ public final class FrameworkCommand implements TabExecutor {
             case "debug" -> debug(sender, args);
             case "clear" -> {
                 testWalls.forEach(WallScreen::remove);
-                say(sender, "Removed " + testWalls.size() + " test wall(s).", NamedTextColor.GREEN);
+                say(sender, Messages.get("commands.test-walls-removed", "count", testWalls.size()), NamedTextColor.GREEN);
                 testWalls.clear();
             }
-            default -> say(sender, "/mcgui test wall|view [cols] [rows] · fov <degrees> · pointer [speed] · pack · stats · clear", NamedTextColor.GRAY);
+            default -> say(sender, Messages.get("commands.framework-usage"), NamedTextColor.GRAY);
         }
         return true;
     }
@@ -105,24 +106,24 @@ public final class FrameworkCommand implements TabExecutor {
     /** /mcgui pointer [speed]: how fast the pointer moves in your views, as a multiple of the server's speed. */
     private void pointer(CommandSender sender, String[] args) {
         if (!(sender instanceof Player p)) {
-            say(sender, "Only players have a mouse.", NamedTextColor.RED);
+            say(sender, Messages.get("commands.pointer-players-only"), NamedTextColor.RED);
             return;
         }
         if (args.length < 2) {
             double sensitivity = plugin.views().sensitivityOf(p);
-            String read = Double.isNaN(sensitivity) ? "Your mouse sensitivity is not known yet: look up and down a little."
-                    : "Your mouse sensitivity reads as " + Math.round(sensitivity * 200) + "%, so a view moves the pointer as far per bit of mouse travel whatever it is.";
-            say(sender, String.format(Locale.ROOT, "Your pointer speed is %.2f. %s Set it with /mcgui pointer <0.25 to 4> (1 is the server's).",
-                    plugin.views().pointerSpeedOf(p), read), NamedTextColor.GRAY);
+            String read = Double.isNaN(sensitivity) ? Messages.get("commands.sensitivity-unknown")
+                    : Messages.get("commands.sensitivity", "percent", Math.round(sensitivity * 200));
+            say(sender, Messages.get("commands.pointer-is",
+                    "speed", Messages.fixed(plugin.views().pointerSpeedOf(p), 2), "sensitivity", read), NamedTextColor.GRAY);
             return;
         }
         try {
             double speed = Double.parseDouble(args[1]);
             if (!(speed >= 0.25 && speed <= 4)) throw new NumberFormatException();
             plugin.views().setPointerSpeed(p, speed);
-            say(sender, String.format(Locale.ROOT, "Your pointer speed is now %.2f, from the next view you open.", speed), NamedTextColor.GREEN);
+            say(sender, Messages.get("commands.pointer-set", "speed", Messages.fixed(speed, 2)), NamedTextColor.GREEN);
         } catch (NumberFormatException e) {
-            say(sender, "Pointer speed is a number from 0.25 to 4.", NamedTextColor.RED);
+            say(sender, Messages.get("commands.pointer-range"), NamedTextColor.RED);
         }
     }
 
@@ -130,7 +131,7 @@ public final class FrameworkCommand implements TabExecutor {
         // A fifth argument names the player, so the console (and a test harness) can run it.
         Player p = args.length > 4 ? org.bukkit.Bukkit.getPlayerExact(args[4]) : sender instanceof Player self ? self : null;
         if (p == null) {
-            say(sender, "Run this as a player, or name one: /mcgui test wall|view <cols> <rows> <player>.", NamedTextColor.RED);
+            say(sender, Messages.get("commands.test-usage"), NamedTextColor.RED);
             return;
         }
         if (p != sender && !permitted(sender, othersPermissionFor("test"))) return;
@@ -148,11 +149,11 @@ public final class FrameworkCommand implements TabExecutor {
         Block block = p.getTargetBlockExact(12);
         BlockFace face = Platform.targetFace(p, 12);
         if (block == null || face == null || !MapWall.HORIZONTAL.contains(face)) {
-            say(sender, "Look at the side of a wall: that block becomes the top-left corner.", NamedTextColor.RED);
+            say(sender, Messages.get("commands.look-at-a-wall"), NamedTextColor.RED);
             return;
         }
         testWalls.add(plugin.placeWall(block.getRelative(face).getLocation(), face, cols, rows, demo));
-        say(sender, "Placed a " + cols + "x" + rows + " test screen. Look at it and click the button.", NamedTextColor.GREEN);
+        say(sender, Messages.get("commands.test-placed", "columns", cols, "rows", rows), NamedTextColor.GREEN);
     }
 
     /**
@@ -168,14 +169,12 @@ public final class FrameworkCommand implements TabExecutor {
             if (p != sender && !permitted(sender, othersPermissionFor("debug"))) return;
             boolean on = args.length > 3 ? args[3].equalsIgnoreCase("on") : !OpenTrace.traced(p.getUniqueId());
             OpenTrace.trace(p.getUniqueId(), on);
-            say(sender, on ? "Each page or view " + p.getName() + " opens now logs one line, \"Open trace: ...\", in the server's console"
-                    + " (until /mcgui debug " + p.getName() + " trace off or a restart)." : "No longer tracing " + p.getName() + "'s opens.", NamedTextColor.GRAY);
+            say(sender, Messages.get(on ? "debug.trace-on" : "debug.trace-off", "player", p.getName()), NamedTextColor.GRAY);
             return;
         }
         View view = p == null ? null : plugin.viewOf(p);
         if (view == null || args.length < 3) {
-            say(sender, "/mcgui debug <player> trace on|off | point <x> <y> | click [right] | scroll <n> | speed | layer <l> <t> <r> <b> [rrggbb]"
-                    + " | layer clear | close (all but trace need an open view)", NamedTextColor.RED);
+            say(sender, Messages.get("debug.usage"), NamedTextColor.RED);
             return;
         }
         if (p != sender && !permitted(sender, othersPermissionFor("debug"))) return;
@@ -186,33 +185,33 @@ public final class FrameworkCommand implements TabExecutor {
             case "speed" -> say(sender, plugin.views().pointerSpeedReport(p), NamedTextColor.GRAY);
             case "close" -> view.close();
             case "layer" -> say(sender, debugLayer(view, args), NamedTextColor.GRAY);
-            default -> say(sender, "point, click, scroll, speed, layer or close", NamedTextColor.RED);
+            default -> say(sender, Messages.get("debug.choices"), NamedTextColor.RED);
         }
-        say(sender, "pointer " + view.pointerX() + "," + view.pointerY() + " shown=" + view.shown(), NamedTextColor.GRAY);
+        say(sender, Messages.get("debug.pointer", "x", view.pointerX(), "y", view.pointerY(), "shown", view.shown()), NamedTextColor.GRAY);
     }
 
     private static String debugLayer(View view, String[] args) {
         HoverLayers layers = view.layers();
-        if (layers == null) return "This view has no hover layers (views.hover-layers, the pack and a client-placed pointer).";
+        if (layers == null) return Messages.get("debug.no-layers");
         if (args.length > 3 && args[3].equalsIgnoreCase("clear")) {
             layers.clear();
-            return "Hover layers cleared.";
+            return Messages.get("debug.layers-cleared");
         }
-        if (args.length < 7) return "layer <left> <top> <right> <bottom> [rrggbb]";
+        if (args.length < 7) return Messages.get("debug.layer-usage");
         int l = parse(args, 3, 0, 1 << 16) & ~1, t = parse(args, 4, 0, 1 << 16) & ~1;
         int r = (parse(args, 5, 0, 1 << 16) + 1) & ~1, b = (parse(args, 6, 0, 1 << 16) + 1) & ~1;
-        if (r <= l || b <= t) return "An empty rectangle.";
+        if (r <= l || b <= t) return Messages.get("debug.empty-rectangle");
         int rgb;
         try {
             rgb = args.length > 7 ? Integer.parseInt(args[7], 16) : 0xFF3030;
         } catch (NumberFormatException e) {
-            return "Not a colour: " + args[7];
+            return Messages.get("debug.not-a-color", "text", args[7]);
         }
         int[] px = new int[(r - l) * (b - t)];
         java.util.Arrays.fill(px, 0xFF000000 | rgb);
         boolean ok = layers.arm("debug " + l + "," + t, new int[]{l, t, r, b}, null, 1, layers.prepare(px, l, t, r - l, b - t, () -> false));
-        return ok ? "Armed a layer over " + l + "," + t + " to " + r + "," + b + " (" + layers.used() + " of " + layers.capacity() + " maps)"
-                : "Not enough layer maps free (" + layers.used() + " of " + layers.capacity() + ")";
+        return ok ? Messages.get("debug.layer-armed", "left", l, "top", t, "right", r, "bottom", b, "used", layers.used(), "all", layers.capacity())
+                : Messages.get("debug.layers-full", "used", layers.used(), "all", layers.capacity());
     }
 
     private static int parse(String[] args, int i, int fallback, int max) {
@@ -280,12 +279,12 @@ public final class FrameworkCommand implements TabExecutor {
             g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, h / 9));
             centre(g, "MC GUI", w / 2, h / 4);
             g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, h / 22));
-            centre(g, canvas.cols() + " x " + canvas.rows() + " maps, " + w + " x " + h + " pixels", w / 2, h / 2);
+            centre(g, Messages.get("test.size", "columns", canvas.cols(), "rows", canvas.rows(), "width", w, "height", h), w / 2, h / 2);
             g.setColor(hover ? new Color(0x22C55E) : new Color(0x16A34A));
             g.fillRoundRect(button.x, button.y, button.width, button.height, h / 30, h / 30);
             g.setColor(Color.WHITE);
             g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, h / 20));
-            centre(g, clicks == 0 ? "Click me" : "Clicked " + clicks + (clicks == 1 ? " time" : " times"), button.x + button.width / 2, button.y + button.height / 2 + h / 60);
+            centre(g, clicks == 0 ? Messages.get("test.click-me") : Messages.get("test.clicked", "count", clicks), button.x + button.width / 2, button.y + button.height / 2 + h / 60);
             g.dispose();
             canvas.draw(img, 0, 0);
         }

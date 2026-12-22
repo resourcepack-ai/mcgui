@@ -1,5 +1,6 @@
 package ai.resourcepack.ui.framework.net;
 
+import ai.resourcepack.ui.chat.Messages;
 import ai.resourcepack.ui.framework.api.HudParts;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.buffer.ByteBuf;
@@ -93,7 +94,7 @@ final class Hud extends ChannelOutboundHandlerAdapter implements SharedCompressi
             }
         } catch (RuntimeException e) {
             // Never take the connection down with it: the packet goes on, and the part may show over a page.
-            if (!warned) log.log(Level.WARNING, "Could not read a HUD packet sent to a player", e);
+            if (!warned) log.log(Level.WARNING, Messages.console("hud-not-read"), e);
             warned = true;
         }
         passing = true;
@@ -206,7 +207,7 @@ final class Hud extends ChannelOutboundHandlerAdapter implements SharedCompressi
             Object decoded = packets.decodeRaw(channel, bytes);
             return decoded != null && watch(decoded);
         } catch (RuntimeException e) {
-            if (!warned) log.log(Level.WARNING, "Could not read a HUD packet sent to a player", e);
+            if (!warned) log.log(Level.WARNING, Messages.console("hud-not-read"), e);
             warned = true;
             return false;
         }

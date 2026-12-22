@@ -86,6 +86,10 @@ command). MC GUI was called UI Engine until 0.1.1:
 its folder moves from `plugins/UIEngine` on first start, and a plugin that
 depends on `UIEngine` still loads.
 
+Everything MC GUI says, in chat and in the console, is in `plugins/MCGUI/messages.yml`,
+to translate or reword: `/mcgui reload` reads it again, and an update adds its new lines
+and leaves yours alone.
+
 | Command | Does |
 |---|---|
 | `/mcgui open <page> [player]` | Opens a page fullscreen. Sneak to leave |

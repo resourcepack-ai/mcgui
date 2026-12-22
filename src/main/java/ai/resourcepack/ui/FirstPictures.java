@@ -1,5 +1,6 @@
 package ai.resourcepack.ui;
 
+import ai.resourcepack.ui.chat.Messages;
 import ai.resourcepack.ui.html.HtmlRenderer;
 import ai.resourcepack.ui.html.Page;
 import ai.resourcepack.ui.html.paint.Painter;
@@ -160,7 +161,7 @@ final class FirstPictures {
     }
 
     synchronized String stats() {
-        return String.format("%d pictures, %.1f MiB; %d taken, %d waited for, %d drawn", kept.size(), bytes / 1048576.0, hits, waits, misses);
+        return Messages.get("stats.kept", "count", kept.size(), "megabytes", Messages.fixed(bytes / 1048576.0, 1), "taken", hits, "waited", waits, "drawn", misses);
     }
 
     synchronized int size() {

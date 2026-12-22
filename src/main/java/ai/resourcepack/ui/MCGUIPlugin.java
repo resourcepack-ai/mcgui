@@ -1,5 +1,6 @@
 package ai.resourcepack.ui;
 
+import ai.resourcepack.ui.chat.Messages;
 import ai.resourcepack.common.scheduler.Tasks;
 import ai.resourcepack.ui.framework.platform.Platform;
 import ai.resourcepack.ui.framework.platform.Threads;
@@ -68,9 +69,9 @@ public final class MCGUIPlugin extends JavaPlugin {
         if (Files.isDirectory(old) && !Files.exists(now)) {
             try {
                 Files.move(old, now);
-                getLogger().info("Moved plugins/UIEngine to plugins/MCGUI (the plugin's new name)");
+                getLogger().info(Messages.console("folder-moved"));
             } catch (IOException e) {
-                getLogger().warning("Could not move plugins/UIEngine to plugins/MCGUI, move it by hand: " + e);
+                getLogger().warning(Messages.console("folder-not-moved", "error", e));
             }
         }
         // Asked before the worlds load, so the answer is back for the startup banner.
@@ -82,6 +83,7 @@ public final class MCGUIPlugin extends JavaPlugin {
         long t0 = System.nanoTime();
         saveDefaultConfig();
         cfg = getConfig();
+        Messages.load(getDataFolder().toPath(), getLogger()::warning);
         // Fetched into libs/ the first time a page with a script opens.
         ai.resourcepack.ui.script.ScriptEngine.configure(getDataFolder().toPath(), getLogger());
         // For when the temp folder is full: Java copies every font there before it can read it.
@@ -92,13 +94,12 @@ public final class MCGUIPlugin extends JavaPlugin {
                 .permission("mcgui.update")
                 .enabledWhen(() -> cfg.getBoolean("update-check", true))
                 .player((player, update) -> Chat.send(player, Component.text()
-                        .append(Component.text("MC GUI ", Chat.body()))
-                        .append(Chat.accent(update.latest()))
-                        .append(Component.text(" is out (you have " + update.running() + "). ", Chat.body()))
-                        .append(Chat.accent("Update")
-                                .decorate(TextDecoration.UNDERLINED)
-                                .clickEvent(ClickEvent.openUrl(update.url()))
-                                .hoverEvent(Component.text(update.url())))
+                        .append(Chat.with(Messages.get("update.notice", "running", update.running()),
+                                "latest", Chat.accent(update.latest()),
+                                "download", Chat.accent(Messages.get("update.download"))
+                                        .decorate(TextDecoration.UNDERLINED)
+                                        .clickEvent(ClickEvent.openUrl(update.url()))
+                                        .hoverEvent(Component.text(update.url()))))
                         // Our Discord beside the download: where release notes and help are.
                         .append(Component.text(" · ", net.kyori.adventure.text.format.NamedTextColor.DARK_GRAY))
                         .append(Component.text("Discord", net.kyori.adventure.text.format.TextColor.color(0x8c9eff))
@@ -108,7 +109,7 @@ public final class MCGUIPlugin extends JavaPlugin {
                         .build()));
         ai.resourcepack.common.banner.StartupBanner banner = ai.resourcepack.common.banner.StartupBanner.begin(this)
                 .name("MC GUI")
-                .tagline("HTML and CSS pages on maps, for vanilla clients.")
+                .tagline(Messages.console("tagline"))
                 .docs("https://resourcepack.ai/docs/mcgui")
                 .link("Editor", "https://mcgui.dev")
                 .updates(updates);
@@ -139,7 +140,7 @@ public final class MCGUIPlugin extends JavaPlugin {
         renderers.execute(Renders.Kind.WARM, () -> {
             ai.resourcepack.ui.html.text.Fonts.bundled();
             String fontProblem = ai.resourcepack.ui.html.text.Fonts.bundledProblem();
-            if (fontProblem != null) getLogger().warning("Some bundled fonts did not load, so pages draw in Java's own instead: " + fontProblem);
+            if (fontProblem != null) getLogger().warning(Messages.console("fonts-not-loaded", "error", fontProblem));
             warmUp();
             warmMillis = (System.nanoTime() - t0) / 1e6;
         });
@@ -184,7 +185,7 @@ public final class MCGUIPlugin extends JavaPlugin {
                 .start();
         updates.start();
         MCGUI.instance = this;
-        if (Threads.folia()) banner.ok("Server", "Folia, each region on its own thread");
+        if (Threads.folia()) banner.ok("Server", Messages.console("folia"));
         StartupNotes.collect(null);
         banner.print();
         enableMillis = (System.nanoTime() - t0) / 1e6;
@@ -208,8 +209,7 @@ public final class MCGUIPlugin extends JavaPlugin {
             }
         };
         if (!Platform.commandMap().register("mcgui", alias)) {
-            getLogger().info("Another plugin has /" + name + ", so /" + name + " is that plugin's here; /mcgui and /mcgui:" + name
-                    + " still work (" + key + ": false in config.yml stops trying)");
+            getLogger().info(Messages.console("alias-taken", "command", name, "setting", key));
         }
     }
 
@@ -248,7 +248,7 @@ public final class MCGUIPlugin extends JavaPlugin {
                 for (String name : EXAMPLES) copyExample(name, folder);
             }
         } catch (IOException e) {
-            getLogger().warning("Could not create the pages folder: " + e.getMessage());
+            getLogger().warning(Messages.console("pages-folder-not-made", "error", e.getMessage()));
         }
         Page.Loader loader = new Page.Loader(cfg.getBoolean("allow-web", true), getDataFolder().toPath().resolve("cache"),
                 cfg.getBoolean("allow-private-hosts", false), folder);
@@ -272,6 +272,7 @@ public final class MCGUIPlugin extends JavaPlugin {
     void reload() {
         reloadConfig();
         cfg = getConfig();
+        Messages.load(getDataFolder().toPath(), getLogger()::warning);
         Chat.configure(cfg.getConfigurationSection("chat"));
         PageStore old = pages;
         pages = newPageStore();

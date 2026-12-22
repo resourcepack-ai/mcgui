@@ -1,5 +1,6 @@
 package ai.resourcepack.ui.framework.world;
 
+import ai.resourcepack.ui.chat.Messages;
 import ai.resourcepack.ui.framework.platform.Platform;
 import ai.resourcepack.ui.framework.platform.Threads;
 import ai.resourcepack.ui.framework.OpenTrace;
@@ -475,7 +476,7 @@ public final class Views implements Listener {
         boolean keeps = eye != null;
         MapWall wall = keeps ? new MapWall(player.getWorld(), eye.getBlockX(), eye.getBlockY(), eye.getBlockZ(),
                 cardinal(player).getOppositeFace(), canvas.cols(), canvas.rows(), base) : inFront(player, canvas.cols(), canvas.rows(), fov, base);
-        if (wall == null) throw new IllegalStateException("There isn't enough room around " + player.getName() + " for a view");
+        if (wall == null) throw new IllegalStateException(Messages.get("players.no-room", "player", player.getName()));
         World world = wall.world;
         Location cam = wall.cameraLocation(fov);
         // Where a client-placed picture really is no longer matters, only that the camera is flagged: so a
@@ -835,10 +836,10 @@ public final class Views implements Listener {
     public String pointerSpeedReport(Player player) {
         ViewImpl v = views.get(player.getUniqueId());
         double sensitivity = sensitivityOf(player);
-        return String.format(Locale.ROOT, "%s px/degree, sensitivity %s, step %s degrees per count, own speed %.2f",
-                v == null ? "no view" : String.format(Locale.ROOT, "%.3f", v.speed),
-                Double.isNaN(sensitivity) ? "not known yet" : String.format(Locale.ROOT, "%.4f (%d%%)", sensitivity, Math.round(sensitivity * 200)),
-                String.format(Locale.ROOT, "%.6f", stepOf(player)), pointerSpeedOf(player));
+        return Messages.get("debug.speed",
+                "pixels", v == null ? "?" : Messages.fixed(v.speed, 3),
+                "sensitivity", Double.isNaN(sensitivity) ? "?" : Messages.fixed(sensitivity, 4) + " (" + Math.round(sensitivity * 200) + "%)",
+                "step", Messages.fixed(stepOf(player), 6), "speed", Messages.fixed(pointerSpeedOf(player), 2));
     }
 
     /**
@@ -1526,7 +1527,7 @@ public final class Views implements Listener {
             try {
                 v.content.pointer(v, x, y);
             } catch (RuntimeException | LinkageError e) {
-                failed("on a pointer move", e);
+                failed("move", e);
             }
         }
     }
@@ -1571,7 +1572,7 @@ public final class Views implements Listener {
                 canvas = v.content.canvas();
             } catch (RuntimeException | LinkageError e) {
                 // One broken view must not stop the list, and with it every screen, from being sent.
-                failed("giving its canvas", e);
+                failed("canvas", e);
                 canvas = v.canvas;
             }
             // Nothing to show yet (the content is still drawing it): nothing is sent, and the switch waits for it.
@@ -1624,7 +1625,7 @@ public final class Views implements Listener {
             try {
                 gone.content.closed(gone, reason);
             } catch (RuntimeException | LinkageError e) {
-                failed("on close", e);
+                failed("close", e);
             }
             return;
         }
@@ -1667,13 +1668,13 @@ public final class Views implements Listener {
             try {
                 v.content.key(v, held.getKey(), false);
             } catch (RuntimeException | LinkageError e) {
-                failed("on a key release", e);
+                failed("key", e);
             }
         }
         try {
             v.content.closed(v, reason);
         } catch (RuntimeException | LinkageError e) {
-            failed("on close", e);
+            failed("close", e);
         }
     }
 
@@ -1682,7 +1683,7 @@ public final class Views implements Listener {
      * too: a content whose plugin was disabled before this one can no longer load its classes.
      */
     private void failed(String when, Throwable e) {
-        plugin.getLogger().log(Level.WARNING, "A view's content failed " + when, e);
+        plugin.getLogger().log(Level.WARNING, Messages.console("view-failed-" + when), e);
     }
 
     /** [invisibility] is the player's own, put back after the view's; null for none. */
@@ -1704,7 +1705,7 @@ public final class Views implements Listener {
             try {
                 close(p, reason);
             } catch (RuntimeException | LinkageError e) {
-                plugin.getLogger().log(Level.SEVERE, "Could not close " + p.getName() + "'s view", e);
+                plugin.getLogger().log(Level.SEVERE, Messages.console("view-not-closed", "player", p.getName()), e);
             }
         }
     }

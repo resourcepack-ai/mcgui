@@ -1,5 +1,6 @@
 package ai.resourcepack.ui.framework.world;
 
+import ai.resourcepack.ui.chat.Messages;
 import ai.resourcepack.ui.framework.platform.Platform;
 import ai.resourcepack.ui.framework.platform.Threads;
 import ai.resourcepack.ui.framework.api.Click;
@@ -279,14 +280,14 @@ public final class Walls implements Listener {
         try {
             if (before != null && (now == null || before.wall != now.wall)) before.wall.content.lookAway(p);
         } catch (RuntimeException | LinkageError e) {
-            failed("on a look away", e);
+            failed("look-away", e);
         }
         try {
             if (now != null && (before == null || before.wall != now.wall || before.x != now.x || before.y != now.y)) {
                 now.wall.content.look(p, now.x, now.y);
             }
         } catch (RuntimeException | LinkageError e) {
-            failed("on a look", e);
+            failed("look", e);
         }
     }
 
@@ -295,13 +296,13 @@ public final class Walls implements Listener {
         try {
             wall.content.left(player);
         } catch (RuntimeException | LinkageError e) {
-            failed("when a player left", e);
+            failed("left", e);
         }
     }
 
     /** A content callback threw: say so, and carry on with everything else (LinkageError: see Views.failed). */
     private void failed(String when, Throwable e) {
-        plugin.getLogger().log(Level.WARNING, "A screen's content failed " + when, e);
+        plugin.getLogger().log(Level.WARNING, Messages.console("wall-failed-" + when), e);
     }
 
     /** The wall pixel [player]'s crosshair is on, if any wall is in reach and nothing solid is in the way. */

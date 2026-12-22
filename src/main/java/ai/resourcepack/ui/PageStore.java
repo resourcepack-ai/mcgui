@@ -1,5 +1,6 @@
 package ai.resourcepack.ui;
 
+import ai.resourcepack.ui.chat.Messages;
 import ai.resourcepack.ui.html.Page;
 
 import java.io.IOException;
@@ -153,7 +154,7 @@ public final class PageStore {
             for (String problem : page.problems) logger.warning("[" + n + "] " + problem);
             return new Loaded(page, stamps(page), false);
         } catch (IOException | RuntimeException | OutOfMemoryError | StackOverflowError e) {
-            logger.warning("Could not load page '" + n + "': " + e);
+            logger.warning(Messages.console("page-not-loaded", "page", n, "error", e));
             return null;
         }
     }
@@ -193,7 +194,7 @@ public final class PageStore {
                 if (fresh != null) {
                     // Only if nothing (a /mcgui reload) replaced the entry meanwhile.
                     if (pages.replace(n, f, CompletableFuture.completedFuture(fresh))) {
-                        logger.info("Reloaded page '" + n + "'");
+                        logger.info(Messages.console("page-reloaded", "page", n));
                         onReload.accept(n);
                     }
                 } else {

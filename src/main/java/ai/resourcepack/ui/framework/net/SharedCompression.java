@@ -1,5 +1,6 @@
 package ai.resourcepack.ui.framework.net;
 
+import ai.resourcepack.ui.chat.Messages;
 import ai.resourcepack.ui.framework.api.Cpu;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -196,12 +197,11 @@ public final class SharedCompression implements AutoCloseable {
     public static SharedCompression create(Packets packets, Logger log) {
         try {
             SharedCompression s = new SharedCompression(packets, log, paperLevel());
-            ai.resourcepack.ui.StartupNotes.say(log, "Maps", "Compressed once for every viewer (" + s.compressorName + ")",
-                    "Map pictures are compressed once for everyone watching them (" + s.compressorName + ").");
+            ai.resourcepack.ui.StartupNotes.say(log, "Maps", Messages.console("banner-maps", "compressor", s.compressorName),
+                    Messages.console("maps-shared", "compressor", s.compressorName));
             return s;
         } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
-            log.info("Map pictures are compressed by each player's connection: this server's network classes are not "
-                    + "the ones shared compression was written for (" + e + ").");
+            log.info(Messages.console("maps-not-shared", "error", e));
             return null;
         }
     }
@@ -483,17 +483,17 @@ public final class SharedCompression implements AutoCloseable {
     /** {@link #route}'s answer: the route, why there is none (a string), or null for a moment (switching protocol). */
     private Object check(Channel channel) {
         if (!channel.getClass().getName().startsWith("io.netty.")) {
-            return "its channel is a " + channel.getClass().getName() + " (a plugin wraps the connection)";
+            return Messages.console("why-wrapped", "class", channel.getClass().getName());
         }
         ChannelPipeline p = channel.pipeline();
         List<String> names = p.names();
         int at = names.indexOf(compressName);
         ChannelHandler compress = at < 0 ? null : p.get(compressName);
-        if (compress == null) return "it is not compressed (network-compression-threshold is -1)";
-        if (compress.getClass() != compressClass) return "its compression is " + compress.getClass().getName();
+        if (compress == null) return Messages.console("why-not-compressed");
+        if (compress.getClass() != compressClass) return Messages.console("why-other-compression", "class", compress.getClass().getName());
         ChannelHandler prepender = p.get(prependerName);
         if (at == 0 || !prependerName.equals(names.get(at - 1)) || prepender == null || prepender.getClass() != prependerClass) {
-            return "something sits between its compression and its framing";
+            return Messages.console("why-something-between");
         }
         Object encoder = null;
         for (int i = at + 1; i < names.size(); i++) {
@@ -508,9 +508,9 @@ public final class SharedCompression implements AutoCloseable {
                 ViaVersionState.Stand via = ViaVersionState.stand(h);
                 if (via == ViaVersionState.Stand.PASSES) continue;
                 if (via == ViaVersionState.Stand.TRANSLATES) {
-                    return "ViaVersion is translating its packets for another game version (handler '" + name + "', " + k.getName() + ")";
+                    return Messages.console("why-viaversion", "handler", name, "class", k.getName());
                 }
-                return "handler '" + name + "' (" + k.getName() + ") sees its packets on their way out and would not see map pictures";
+                return Messages.console("why-other-handler", "handler", name, "class", k.getName());
             }
         }
         if (encoder == null) return null; // not in a protocol yet, or switching (configuration): for a moment
@@ -548,7 +548,7 @@ public final class SharedCompression implements AutoCloseable {
             synchronized (said) {
                 first = said.size() < 64 && said.add(why);
             }
-            if (first) log.info("Map pictures are compressed by the player's own connection where " + why + ".");
+            if (first) log.info(Messages.console("maps-by-connection", "why", why));
         }
         return null;
     }

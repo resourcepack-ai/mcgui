@@ -1,5 +1,6 @@
 package ai.resourcepack.ui;
 
+import ai.resourcepack.ui.chat.Messages;
 import ai.resourcepack.ui.framework.platform.Platform;
 import ai.resourcepack.ui.framework.platform.Threads;
 import com.google.gson.JsonArray;
@@ -68,15 +69,15 @@ final class PageImport {
     void run(CommandSender sender, String code) {
         String base = plugin.importUrl();
         if (base.isBlank()) {
-            say(sender, "Importing is off on this server (import-url in config.yml).", NamedTextColor.RED);
+            say(sender, Messages.get("import.turned-off"), NamedTextColor.RED);
             return;
         }
         String key = code.toLowerCase(java.util.Locale.ROOT);
         if (!CODE.matcher(key).matches()) {
-            say(sender, "That isn't a mcgui.dev code: it's the eight letters after /mcgui import on the Send to server screen.", NamedTextColor.RED);
+            say(sender, Messages.get("import.not-a-code"), NamedTextColor.RED);
             return;
         }
-        say(sender, "Fetching " + key + "…", NamedTextColor.GRAY);
+        say(sender, Messages.get("import.fetching", "code", key), NamedTextColor.GRAY);
         HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(base + key))
                 .timeout(Duration.ofSeconds(20))
                 .header("User-Agent", "MCGUI/" + plugin.getDescription().getVersion());
@@ -92,11 +93,11 @@ final class PageImport {
             try {
                 if (error != null) {
                     Throwable cause = error.getCause() != null ? error.getCause() : error;
-                    throw new IOException("could not reach " + URI.create(base).getHost() + " (" + cause + ")");
+                    throw new IOException(Messages.get("import.why-unreachable", "site", URI.create(base).getHost(), "error", cause));
                 }
-                if (res.statusCode() == 404) throw new IOException("no page has that code. Check it, or share it again.");
-                if (res.statusCode() != 200) throw new IOException("the site answered " + res.statusCode());
-                if (res.body().length > MAX_BYTES) throw new IOException("it is bigger than 4 MB");
+                if (res.statusCode() == 404) throw new IOException(Messages.get("import.why-no-such-code"));
+                if (res.statusCode() != 200) throw new IOException(Messages.get("import.why-status", "status", res.statusCode()));
+                if (res.body().length > MAX_BYTES) throw new IOException(Messages.get("import.why-too-big"));
                 JsonObject body = JsonParser.parseString(new String(res.body(), StandardCharsets.UTF_8)).getAsJsonObject();
                 Map<String, byte[]> files = files(body.getAsJsonArray("files"));
                 entry = body.has("entry") ? body.get("entry").getAsString() : null;
@@ -104,7 +105,7 @@ final class PageImport {
                 Files.createDirectories(root);
                 for (Map.Entry<String, byte[]> f : files.entrySet()) {
                     Path target = root.resolve(f.getKey()).normalize();
-                    if (!target.getParent().equals(root.normalize())) throw new IOException("a file name tried to leave the pages folder");
+                    if (!target.getParent().equals(root.normalize())) throw new IOException(Messages.get("import.why-outside"));
                     Files.write(target, f.getValue());
                     written.add(f.getKey());
                 }
@@ -120,11 +121,11 @@ final class PageImport {
             // Back on the server, and on Folia on the thread of whoever ran it (a player is told on their own).
             Runnable told = () -> {
                 if (failed != null) {
-                    plugin.getLogger().warning(sender.getName() + " could not import " + key + ": " + failed);
-                    say(sender, "Could not import " + key + ": " + failed, NamedTextColor.RED);
+                    plugin.getLogger().warning(Messages.console("import-failed", "player", sender.getName(), "code", key, "error", failed));
+                    say(sender, Messages.get("import.failed", "code", key, "error", failed), NamedTextColor.RED);
                     return;
                 }
-                plugin.getLogger().info(sender.getName() + " imported " + key + " from mcgui.dev: " + String.join(", ", written));
+                plugin.getLogger().info(Messages.console("imported", "player", sender.getName(), "code", key, "files", String.join(", ", written)));
                 // The first page, then the rest: every page the import wrote.
                 List<String> pages = new ArrayList<>();
                 if (open != null) pages.add(open);
@@ -134,28 +135,24 @@ final class PageImport {
                 }
                 // What came in and how to open it, on one line: the command, and the call a plugin makes. Words to read,
                 // not links: a page opened by clicking in chat has the chat drawn over it.
-                var done = Component.text().append(Chat.success(pages.isEmpty() ? "Imported " + key + "." : "Imported " + pages.size() + " page" + (pages.size() == 1 ? "" : "s") + " from " + key + "."));
+                var done = Component.text().append(Chat.success(pages.isEmpty() ? Messages.get("import.done", "code", key)
+                        : Messages.get("import.done-pages", "count", pages.size(), "code", key)));
                 if (!pages.isEmpty()) {
                     String first = pages.get(0);
-                    done.append(Chat.text(" Open it with "))
-                            .append(Chat.command("/mcgui open " + first))
-                            .append(Chat.text(", or from a plugin with "))
-                            .append(Chat.code("MCGUI.open(player, \"" + first + "\")"))
-                            .append(Chat.text("."));
+                    done.append(Component.text(" ")).append(Chat.with(Messages.get("import.open-it"),
+                            "command", Chat.command("/mcgui open " + first), "call", Chat.code("MCGUI.open(player, \"" + first + "\")")));
                 }
                 Chat.send(sender, done.build());
                 if (!removed.isEmpty()) {
-                    plugin.getLogger().info("Removed what the last import of that project left behind: " + String.join(", ", removed));
-                    say(sender, "Removed " + String.join(", ", removed) + ": no longer in the project.", NamedTextColor.GRAY);
+                    plugin.getLogger().info(Messages.console("import-removed", "files", String.join(", ", removed)));
+                    say(sender, Messages.get("import.removed", "files", String.join(", ", removed)), NamedTextColor.GRAY);
                 }
                 if (!kept.isEmpty()) {
-                    say(sender, "Kept " + String.join(", ", kept) + ": no longer in the project, but changed on the server since the last import. Delete "
-                            + (kept.size() == 1 ? "it" : "them") + " by hand if you don't need " + (kept.size() == 1 ? "it." : "them."), NamedTextColor.YELLOW);
+                    say(sender, Messages.get("import.kept", "files", String.join(", ", kept), "count", kept.size()), NamedTextColor.YELLOW);
                 }
-                if (pages.size() > 1) Chat.send(sender, Component.text().append(Chat.text("Pages: ")).append(UiCommand.pageList(pages)).build());
+                if (pages.size() > 1) Chat.send(sender, Chat.with(Messages.get("commands.pages"), "pages", UiCommand.pageList(pages)));
                 if (!newCursors.isEmpty()) {
-                    say(sender, "New cursor" + (newCursors.size() == 1 ? " " : "s ") + String.join(", ", newCursors)
-                            + ": restart the server to put " + (newCursors.size() == 1 ? "it" : "them") + " in the resource pack. Until then the page uses its fallback.", NamedTextColor.YELLOW);
+                    say(sender, Messages.get("import.new-cursors", "cursors", String.join(", ", newCursors), "count", newCursors.size()), NamedTextColor.YELLOW);
                 }
             };
             if (sender instanceof org.bukkit.entity.Player p) Threads.on(plugin, p, told);
@@ -272,19 +269,19 @@ final class PageImport {
 
     /** The shared files by name, checked and decoded; anything off and nothing is written. */
     private static Map<String, byte[]> files(JsonArray list) throws IOException {
-        if (list == null || list.isEmpty()) throw new IOException("it has no files");
-        if (list.size() > MAX_FILES) throw new IOException("it has too many files");
+        if (list == null || list.isEmpty()) throw new IOException(Messages.get("import.why-empty"));
+        if (list.size() > MAX_FILES) throw new IOException(Messages.get("import.why-too-many"));
         Map<String, byte[]> out = new LinkedHashMap<>();
         for (JsonElement element : list) {
             JsonObject file = element.getAsJsonObject();
             String name = file.get("name").getAsString();
             String content = file.get("content").getAsString();
-            if (!NAME.matcher(name).matches()) throw new IOException("it has a file called '" + name + "', which this server will not write");
+            if (!NAME.matcher(name).matches()) throw new IOException(Messages.get("import.why-bad-name", "file", name));
             if (name.endsWith(".html") || name.endsWith(".css")) {
                 out.put(name, content.getBytes(StandardCharsets.UTF_8));
             } else {
                 var m = PICTURE.matcher(content);
-                if (!m.matches()) throw new IOException(name + " is not a picture");
+                if (!m.matches()) throw new IOException(Messages.get("import.why-not-a-picture", "file", name));
                 out.put(name, Base64.getDecoder().decode(m.group(1)));
             }
         }

@@ -1,0 +1,392 @@
+# Everything MC GUI says, to translate or reword.
+#
+# Change the text in quotes, then run /mcgui reload.
+#
+#   {name}               A value the plugin fills in. Move it, repeat it or
+#                        leave it out, but keep its spelling.
+#   {count:item|items}   Picks a word by the number: "1 item", "2 items". Three
+#                        words are one, few and many, for Russian and the like.
+#
+# This is plain text. The colors, and the word in [MCGUI], are under chat: in
+# config.yml. A command in a message is clickable, and a name in 'single quotes'
+# has a color of its own.
+#
+# Two texts players see are settings and stay in config.yml: resource-pack.prompt
+# and views.shaders-notice.
+#
+# An empty message ("") is not sent to chat at all. Start a line over by
+# deleting it: whatever is missing here is said in English.
+#
+# When an update adds or rewords messages this file gains them, and every line
+# you changed stays as you wrote it. Comments you add are not carried over; the
+# old file is kept as messages.yml.old.
+
+# ======================================================================
+# CHAT
+# ======================================================================
+commands:
+
+  # Permissions and players. {permission} is the one that is missing.
+  no-permission: "You need {permission} for that."
+  name-a-player: "Name a player."
+  no-such-player: "No player called {player}."
+
+  # /mcgui open and close
+  open-usage: "/mcgui open <page> [player]"
+  no-such-page: "There is no page called '{page}'."
+  no-such-page-in: "There is no page called '{page}' in {folder}/."
+  could-not-open: "Could not open '{page}': see the console."
+  target-on-bedrock: "{player} plays Bedrock Edition, which cannot show screens."
+  target-without-pack: "{player} has not loaded the resource pack that screens need."
+  no-page-open: "{player} has no page open."
+
+  # /mcgui place and remove
+  place-usage: "As a player, looking at a wall: /mcgui place <page> [cols] [rows] [name] [shared] (or anywhere: /mcgui place <page> <cols> <rows> <name> <x> <y> <z> <facing> [world] [shared])"
+  look-at-a-wall: "Look at the side of a wall: the block you look at becomes the top-left corner."
+  placed: "Placed '{name}' ({columns}x{rows} maps) showing {page}. Look at it and click."
+  placed-at: "Placed '{name}' at {x} {y} {z} facing {facing}."
+  not-placed: "Could not place it: {error}"
+  bad-facing: "facing is north, south, east or west"
+  bad-screen-name: "a screen's name cannot have a dot in it"
+  remove-usage: "Name the screen, or look at it: /mcgui remove [name]"
+  removed: "Removed '{name}'."
+  no-such-screen: "No screen called '{name}'."
+
+  # /mcgui list
+  no-pages: "No pages yet: put .html files in {folder}"
+  pages: "Pages: {pages}"
+  screen: "Screen '{name}' shows '{page}', {columns}x{rows} in {world} at {x} {y} {z}"
+  screen-shared: "Screen '{name}' shows '{page}', {columns}x{rows} shared in {world} at {x} {y} {z}"
+
+  # /mcgui reload and import
+  reloaded: "Reloaded the config, the messages and every page."
+  import-usage: "/mcgui import <code>: the code from Send to server on mcgui.dev"
+
+  # /mcgui fov
+  fov-is: "Your FOV here is {degrees}. Set it with /mcgui fov <degrees> to match your video settings."
+  fov-set: "Views now fit a {degrees}° field of view."
+  fov-range: "FOV is a whole number from 30 to 110."
+  fov-players-only: "Only players have a field of view."
+
+  # /mcgui pointer. {sensitivity} is one of the two under pointer-is.
+  pointer-is: "Your pointer speed is {speed}. {sensitivity} Set it with /mcgui pointer <0.25 to 4> (1 is the server's)."
+  sensitivity: "Your mouse sensitivity reads as {percent}%, so a view moves the pointer as far per bit of mouse travel whatever it is."
+  sensitivity-unknown: "Your mouse sensitivity is not known yet: look up and down a little."
+  pointer-set: "Your pointer speed is now {speed}, from the next view you open."
+  pointer-range: "Pointer speed is a number from 0.25 to 4."
+  pointer-players-only: "Only players have a mouse."
+
+  # /mcgui test and clear
+  test-usage: "Run this as a player, or name one: /mcgui test wall|view <cols> <rows> <player>."
+  test-placed: "Placed a {columns}x{rows} test screen. Look at it and click the button."
+  test-walls-removed: "Removed {count} test {count:wall|walls}."
+  framework-usage: "/mcgui test wall|view [cols] [rows] · fov <degrees> · pointer [speed] · pack · stats · clear"
+
+  # /mcgui help: its heading, and what a command says when pointed at
+  help-heading: "{version}, pages made on {site}"
+  click-to-type: "Click to put it in the chat box"
+
+# What follows /mcgui in the help. The first word is what is typed: translate only
+# what is in <> and [].
+usage:
+  open: "open <page> [player]"
+  close: "close [player]"
+  place: "place <page> [cols] [rows] [name] [shared]"
+  remove: "remove [name]"
+  list: "list"
+  import: "import <code>"
+  reload: "reload"
+  test: "test wall|view [cols] [rows]"
+  fov: "fov <degrees>"
+  pointer: "pointer [speed]"
+  pack: "pack"
+  stats: "stats"
+  clear: "clear"
+
+# What each does.
+help:
+  open: "Show a page fullscreen"
+  close: "Close the page that is open"
+  place: "Put a page on the wall you look at"
+  remove: "Take a wall screen down"
+  list: "Every page and screen"
+  import: "Bring in pages made on mcgui.dev"
+  reload: "Read the config, the messages and every page again"
+  test: "A test picture on a wall or fullscreen"
+  fov: "Fit views to your field of view"
+  pointer: "How fast the pointer moves"
+  pack: "Send the resource pack again"
+  stats: "What the plugin costs the server"
+  clear: "Remove every test wall"
+
+# /mcgui import
+import:
+  turned-off: "Importing is off on this server (import-url in config.yml)."
+  not-a-code: "That isn't a mcgui.dev code: it's the eight letters after /mcgui import on the Send to server screen."
+  fetching: "Fetching {code}…"
+  done: "Imported {code}."
+  done-pages: "Imported {count} {count:page|pages} from {code}."
+  open-it: "Open it with {command}, or from a plugin with {call}."
+  removed: "Removed {files}: no longer in the project."
+  kept: "Kept {files}: no longer in the project, but changed on the server since the last import. Delete {count:it|them} by hand if you don't need {count:it|them}."
+  new-cursors: "New {count:cursor|cursors} {cursors}: restart the server to put {count:it|them} in the resource pack. Until then the page uses its fallback."
+  failed: "Could not import {code}: {error}"
+
+  # {error} of failed
+  why-unreachable: "could not reach {site} ({error})"
+  why-no-such-code: "no page has that code. Check it, or share it again."
+  why-status: "the site answered {status}"
+  why-empty: "it has no files"
+  why-too-big: "it is bigger than 4 MB"
+  why-too-many: "it has too many files"
+  why-bad-name: "it has a file called '{file}', which this server will not write"
+  why-not-a-picture: "{file} is not a picture"
+  why-outside: "a file name tried to leave the pages folder"
+
+# Told to ops (mcgui.update) as they join, when there is a newer version.
+update:
+  notice: "MC GUI {latest} is out (you have {running}). {download}"
+  download: "Update"
+
+# ======================================================================
+# SCREENS
+# What a player is told when a page cannot open, in chat or on the action bar.
+# ======================================================================
+players:
+  bedrock: "Screens work in Minecraft Java Edition only: Bedrock Edition cannot load the resource pack they are drawn with."
+  pack-not-loaded: "You have not loaded the resource pack that screens need."
+  pack-offered-again: "You have not loaded the resource pack that screens need. It has been offered to you again."
+  pack-failed: "Your game could not load the resource pack of this server, which screens need."
+  pack-off: "Screens need the MC GUI resource pack, which is turned off on this server (resource-pack.mode)."
+  no-room: "There isn't enough room around {player} for a view"
+  no-such-page: "There is no page called {page}"
+  could-not-show: "Could not show {page}: see the console"
+
+# The picture /mcgui test shows.
+test:
+  size: "{columns} x {rows} maps, {width} x {height} pixels"
+  click-me: "Click me"
+  clicked: "Clicked {count} {count:time|times}"
+
+# ======================================================================
+# NUMBERS AND TESTING
+# /mcgui stats, and /mcgui debug.
+# ======================================================================
+stats:
+  screens: "{walls} {walls:wall|walls} with {sessions} {sessions:session|sessions}, {players} {players:player|players} at a page; {megabytes} MB of map data sent."
+  server-thread: "Server thread, last {ticks} ticks: {mean} µs a tick (99th percentile {high}, most {most}), {bytes} bytes allocated a tick."
+  jobs: "Jobs {kind}: {times} (ms: median, 99th, most)"
+  pictures: "Pictures given up for taking too long: {count}. Kept first pictures: {kept}."
+  kept: "{count} {count:picture|pictures}, {megabytes} MiB; {taken} taken, {waited} waited for, {drawn} drawn"
+  hovers: "Hovers: {hovers}; drawing ahead used {seconds} s of CPU."
+  repaints: "{kept} hover {kept:repaint|repaints} kept ({megabytes} MiB); {taken} of {asked} hovers ({taken-percent}%) taken from them, {waited} of those after waiting, {saved} s of drawing saved; {whole} drawn whole; {ahead} drawn ahead, {used} of them used ({used-percent}%)"
+  hover-layers: "Hover layers: {layers}."
+  threads: "Threads: {threads}; cpu-threads {most} ({running} running, {queued} queued)."
+  start: "Started in {started} ms on the server thread; warmed up {warm} ms after."
+
+debug:
+  usage: "/mcgui debug <player> trace on|off | point <x> <y> | click [right] | scroll <n> | speed | layer <l> <t> <r> <b> [rrggbb] | layer clear | close (all but trace need an open view)"
+  choices: "point, click, scroll, speed, layer or close"
+  trace-on: "Each page or view {player} opens now logs one line, \"Open trace: ...\", in the server's console (until /mcgui debug {player} trace off or a restart)."
+  trace-off: "No longer tracing {player}'s opens."
+  pointer: "pointer {x},{y} shown={shown}"
+  speed: "{pixels} px/degree, sensitivity {sensitivity}, step {step} degrees per count, own speed {speed}"
+  layer-usage: "layer <left> <top> <right> <bottom> [rrggbb]"
+  layer-armed: "Armed a layer over {left},{top} to {right},{bottom} ({used} of {all} maps)"
+  layers-full: "Not enough layer maps free ({used} of {all})"
+  layers-cleared: "Hover layers cleared."
+  no-layers: "This view has no hover layers (views.hover-layers, the pack and a client-placed pointer)."
+  empty-rectangle: "An empty rectangle."
+  not-a-color: "Not a color: {text}"
+
+# ======================================================================
+# THE CONSOLE
+# Plain text: colors are not read here.
+# ======================================================================
+console:
+
+  # This file
+  messages:
+    not-read: "Could not read or write messages.yml, so the wording stays as it was: {error}"
+    not-yaml: "messages.yml is not valid YAML, so the wording stays as it was. {error}"
+
+  # Starting up
+  folder-moved: "Moved plugins/UIEngine to plugins/MCGUI (the plugin's new name)"
+  folder-not-moved: "Could not move plugins/UIEngine to plugins/MCGUI, move it by hand: {error}"
+  pages-folder-not-made: "Could not create the pages folder: {error}"
+  too-old: "MC GUI needs Spigot or Paper 1.21.11 or newer; this server is {version}."
+  unknown-server: "This server is not one MC GUI can drive (Spigot or Paper 1.21.11 or newer is needed): {error}"
+  unknown-spigot: "MC GUI has no names for Spigot {version} (it knows 1.21.11, and 26.1 on)"
+  fonts-not-loaded: "Some bundled fonts did not load, so pages draw in Java's own instead: {error}"
+  alias-taken: "Another plugin has /{command}, so /{command} is that plugin's here; /mcgui and /mcgui:{command} still work ({setting}: false in config.yml stops trying)"
+
+  # Startup report. Each of these is a short line under the MC GUI banner.
+  tagline: "HTML and CSS pages on maps, for vanilla clients."
+  folia: "Folia, each region on its own thread"
+  banner-pack: "Built, {size} KB (pack.zip)"
+  banner-hosting: "On packs.resourcepack.ai"
+  banner-serving: "The resource pack on {address}:{port}"
+  banner-no-url: "public-url is blank, so only a player on this machine can download the pack: set it, or set mode to upload"
+  banner-external-merge: "External: merge plugins/MCGUI/{folder} into your pack plugin's"
+  banner-external-url: "External: players are sent public-url"
+  banner-merged: "Merged with {plugin}'s, so both draw"
+  banner-several-shaders: "Several plugins replace the text shader: nothing merged"
+  banner-maps: "Compressed once for every viewer ({compressor})"
+  banner-screens: "{count} placed"
+
+  # Resource pack
+  pack-built: "Resource pack built: {bytes} bytes, sha1 {sha1} (also written to pack.zip)"
+  pack-rebuilt: "Resource pack rebuilt with what other plugins' packs hold now: {bytes} bytes, sha1 {sha1}. Players online are sent it again."
+  pack-not-built: "Could not build or serve the resource pack"
+  hosting: "Hosting the resource pack on packs.resourcepack.ai"
+  hosted-again: "The resource pack is on packs.resourcepack.ai now: players are sent it from there."
+  no-host-yet: "the pack host has not been reached yet"
+  not-hosted: "Could not put the resource pack on packs.resourcepack.ai ({error}), so this server is serving it on port {port} meanwhile. The upload is tried again every {hours} hours."
+  not-hosted-no-url: "Could not put the resource pack on packs.resourcepack.ai ({error}), so this server is serving it on port {port} meanwhile. With public-url blank, only a player on this machine can download it from there. The upload is tried again every {hours} hours."
+  not-hosted-nor-served: "Could not put the resource pack on packs.resourcepack.ai ({error}), nor serve it on port {port} ({port-error}), so players are not sent it. The upload is tried again every {hours} hours."
+  serving: "Serving the resource pack on {address}:{port}"
+  no-url: "resource-pack.public-url is blank, so players are sent http://127.0.0.1:{port}/pack.zip, which only works for a player on this machine. Set public-url, or set mode to upload."
+  external-url: "resource-pack.mode is external: players are sent {url}"
+  external-merge: "resource-pack.mode is external with no public-url: merge plugins/MCGUI/{folder} (or pack.zip) into another plugin's pack, which players must load for pages to open"
+  folder-not-ours: "plugins/MCGUI/{folder} is not the pack MC GUI unpacks, so it was left as it is"
+  merged-pack-failed: "{player}'s game could not load a resource pack this server sent ({status}), so screens will not open for them. With MC GUI merged into another plugin's pack, see what MC GUI said about that pack at startup; the reason the game gives is in the player's own latest.log."
+  join-order-waits: "Another plugin sent {player} a resource pack just after MC GUI did. From the next join on, MC GUI waits up to three seconds for that pack and sends its own after it, so players get one loading screen."
+  join-order-back: "No other plugin has sent a resource pack at join for a while, so MC GUI sends its own at once again."
+  bigger-than: "bigger than {size} MB"
+
+  # Cursors and sounds
+  cursors-loaded: "Cursors in the pack: {cursors} (a page asks for one with cursor: url(<name>.png))"
+  cursor-name: "Cursor {file} left out: a cursor's name may only have letters, digits, _ and -"
+  cursor-not-a-picture: "Cursor {file} left out: it is not a picture this server can read"
+  cursor-too-big: "Cursor {file} left out: it is {width}x{height}, more than {most} a side"
+  cursor-too-short: "Cursor {file} left out: a cursor must be at least {least} pixels tall"
+  cursor-too-many: "Cursor {file} left out: the pack holds {most} cursors at most"
+  sounds-loaded: "Sounds in the pack: {count} (uiengine:<name>)"
+  sound-name: "Sound {name}.ogg left out: a sound's name may only have lower case letters, digits and _ - . /"
+
+  # Other plugins' packs that replace Minecraft's text shader
+  merged: "Merged {pack}'s text shader into MC GUI's pack, so both draw, for {versions}."
+  not-merged: "Could not merge {pack}'s text shader with MC GUI's for {why} There, a player sees whichever of the two packs is on top: MC GUI's pages or {plugin}'s text shader, not both."
+  several-shaders: "More than one other plugin's pack replaces Minecraft's text shader ({packs}), and MC GUI can merge its own with one of them, not several. A player sees whichever pack is on top."
+  remerge-failed: "Another plugin's pack that replaces Minecraft's text shader has changed since MC GUI started, and MC GUI could not rebuild its pack with it ({error}). It tries again shortly; a restart also does it."
+  shader-changed: "{pack} replaces Minecraft's text shader, as MC GUI's pack does, and has changed since MC GUI merged it in. Restart the server and MC GUI merges it into its own pack, so both draw; until then a player sees whichever pack is on top."
+  shader-new: "{pack} replaces Minecraft's text shader, as MC GUI's pack does, and was not there when MC GUI started. Restart the server and MC GUI merges it into its own pack, so both draw; until then a player sees whichever pack is on top."
+  server-pack-shader: "The server's resource pack (server.properties) replaces Minecraft's text shader, as MC GUI's pack does. Restart the server and MC GUI merges it into its own pack, so both draw; until then its text effects do not show for players with MC GUI's pack on top."
+  server-pack-not-fetched: "Could not fetch the server's resource pack (server.properties) to merge its text shader: {error}"
+  the-server-pack: "the server's resource pack"
+  other-pack-not-read: "Could not read a pack another plugin sent ({error}), so it counts as replacing MC GUI's shaders: a page opened after it sends MC GUI's pack again first."
+  why-old-shader: "their {file} is written for an older version (a varying with no layout(location)), and would not compile"
+
+  # MC GUI's pack merged into another plugin's: what is right or wrong with it
+  merge-right: "{plugin}'s pack ({file}) has MC GUI's pack merged in right for every version."
+  merge-right-both: "{plugin}'s pack ({file}) has MC GUI's pack merged in right for every version, with its own code merged into MC GUI's {shaders}."
+  merge-wrong: "{plugin}'s pack ({file}) does not have MC GUI's pack merged in right, so screens will not work for players it is sent to:"
+  merge-not-read: "it could not be read ({error})"
+  merge-no-mcmeta: "it has no pack.mcmeta the game can read"
+  merge-bad-overlay: "its pack.mcmeta has an overlay entry the game refuses ({why}), and the game then refuses the whole pack"
+  merge-lacks-overlays: "its pack.mcmeta lacks MC GUI's overlays {overlays}: it was built from an older MC GUI's pack"
+  merge-no-overlays: "its pack.mcmeta lists none of MC GUI's overlays (the merge dropped MC GUI's pack.mcmeta), so every version before 26.3 gets 26.3's shaders, fails to load them and drops the whole pack"
+  merge-not-there: "MC GUI's pack is not in it at all"
+  merge-missing: "{version}: {count} of MC GUI's files {count:is|are} missing, e.g. {file}"
+  merge-older: "{version}: {count} of MC GUI's files are an older MC GUI's, e.g. {file}: the pack was built, or MC GUI's code merged into another plugin's shader, before MC GUI was updated"
+  merge-it-lacks: "{file} (it lacks {what})"
+  merge-replaced: "{version}: another plugin's copy is used instead of MC GUI's for {files}"
+  merge-from: "{file} (from {where})"
+  merge-root: "the pack's root"
+  merge-dialog: "Dialog Engine's drawn-dialog pack is merged in (its overlays {overlays})"
+  lacks-main: "a call of MC GUI's main from the shader's own main"
+  lacks-call: "a call of {function}() from the shader's own main"
+  lacks-function: "the function {function}()"
+
+  # and what to do about it, by plugin
+  merge-dialog-advice: "Dialog Engine sends its own pack, so take its folder (DialogEngine/drawn-pack) out of the merge list of that plugin and rebuild its pack: two packs merged into one cannot both be on top, and Dialog Engine's copy of position_tex_color replaces MC GUI's."
+  merge-replaced-advice: "Two plugins that replace the same core shader cannot both work in one pack: the game uses one copy, and what the other plugin draws with it stops working. Turn off the other plugin's feature that replaces it (the overlay named is the plugin's), or that plugin's feature and MC GUI's screens cannot share a server. Or build that shader on MC GUI's: MC GUI's file with its main renamed, the plugin's code added, and a main that calls both counts as MC GUI's."
+  merge-replaced-itemsadder: "In ItemsAdder these are text_effects, hide_scoreboard_numbers and hide_scoreboard_numbers_old_clients in its config.yml (all three off); run /iazip after."
+  merge-into-itemsadder: "Add MCGUI/pack under resource-pack.zip.merge_other_plugins_resourcepacks_folders in ItemsAdder's config.yml (leave DialogEngine/drawn-pack out of it: Dialog Engine sends its own pack), turn off text_effects, hide_scoreboard_numbers and hide_scoreboard_numbers_old_clients, then run /iazip."
+  merge-into-nexo: "Copy plugins/MCGUI/pack.zip into plugins/Nexo/pack/external_packs/ and run /nexo reload pack."
+  merge-into-oraxen: "Copy plugins/MCGUI/pack.zip into plugins/Oraxen/pack/uploads/ and run /oraxen reload pack."
+  merge-into-craftengine: "Add MCGUI/pack under resource-pack.merge-external-folders in CraftEngine's config.yml and run /ce reload pack."
+  merge-into-betterhud: "Add MCGUI/pack under merge-other-folders in BetterHud's config.yml and run /hud reload."
+  merge-into-rpengine: "RP Engine 0.3.0 and newer puts MC GUI's shaders into its own pack by itself, with nothing to copy: delete plugins/RPEngine/content/mcgui, set resource-pack.mode back to upload in MC GUI's config.yml and restart. To stay on external, or on an older RP Engine: copy the folder plugins/MCGUI/pack to plugins/RPEngine/content/mcgui again and run /rp reload."
+  merge-into-another: "Merge plugins/MCGUI/pack into it again."
+
+  # Overlay entries in pack.mcmeta: {why} of merge-bad-overlay
+  overlay-one-format: "\"{overlay}\" has only one of min_format and max_format"
+  overlay-needs-formats: "\"{overlay}\" has no \"formats\", which every entry needs once one reaches below format 65"
+  overlay-formats-alone: "\"{overlay}\" gives a format above 64 with \"formats\" alone, without min_format and max_format"
+  overlay-extra-formats: "\"{overlay}\" has \"formats\", which the game refuses when no entry reaches below format 65"
+  overlay-formats-differ: "\"{overlay}\" gives \"formats\" {formats} and min_format/max_format {range}"
+
+  # Pages
+  page-reloaded: "Reloaded page '{page}'"
+  page-not-loaded: "Could not load page '{page}': {error}"
+  page-stylesheet: "Could not load stylesheet {file}"
+  page-script: "Could not load script {file}"
+  page-script-outside: "Scripts load from the pages folder only: {file}"
+  page-image: "Could not load image {file}"
+  page-images-too-big: "{count} {count:image|images} not loaded: the page's images would take over {size} MB decoded"
+  page-not-utf8: "Not UTF-8: read with U+FFFD in place of the bytes that are not"
+  page-not-drawn: "Could not draw page {page}: {error} (repeats are counted, not logged)"
+  page-drawn-after: "Drew page {page} after {count} attempts that could not be drawn"
+  page-too-slow: "took longer than {ms} ms to draw (render-timeout)"
+  page-given-up: "the render was given up"
+  command-not-run: "Not running console command '{command}': {placeholder} is '{value}', which has a space or ';' in it"
+
+  # Pages with scripts
+  engine-fetching: "Fetching the script engine for pages with scripts ({file}, once)"
+  engine-ready: "Script engine {version} ready"
+  no-scripts: "Pages with scripts show without them: {error}"
+  engine-not-fetched: "could not fetch {url} (HTTP {status}). Download it into {folder} by hand"
+  engine-differs: "{url} is not the file this build of MC GUI was made with (its SHA-256 differs)"
+  no-script-engine: "this build of MC GUI names no script engine"
+  script-not-started: "A script could not start"
+
+  # /mcgui import
+  imported: "{player} imported {code} from mcgui.dev: {files}"
+  import-failed: "{player} could not import {code}: {error}"
+  import-removed: "Removed what the last import of that project left behind: {files}"
+
+  # Wall screens
+  screens-placed: "Placed {count} {count:screen|screens}"
+  screen-waits: "Screen '{name}' is in world '{world}', which is not loaded; it goes up when that world loads"
+  screen-not-placed: "Could not put screen '{name}' back: {error}"
+  screens-not-saved: "Could not save screens.yml: {error}"
+  wall-failed: "A wall screen's content failed"
+  wall-failed-look: "A wall screen's content failed as a player looked at it"
+  wall-failed-look-away: "A wall screen's content failed as a player looked away"
+  wall-failed-left: "A wall screen's content failed as a player went out of range"
+
+  # Fullscreen views
+  view-failed-move: "A view's content failed on a pointer move"
+  view-failed-canvas: "A view's content failed giving its picture"
+  view-failed-close: "A view's content failed as it closed"
+  view-failed-key: "A view's content failed on a key release"
+  view-not-closed: "Could not close {player}'s view"
+  mouse-failed: "A view's mouse handler failed"
+  tick-failed: "A tick for {player} failed"
+  no-display-fonts: "[MCGUI] Text displays get legacy text on this server, without their font: {error}"
+
+  # Map pictures and players' connections. {why} is one of the lines under it.
+  maps-shared: "Map pictures are compressed once for everyone watching them ({compressor})."
+  maps-not-shared: "Map pictures are compressed by each player's connection: this server's network classes are not the ones shared compression was written for ({error})."
+  maps-by-connection: "Map pictures are compressed by the player's own connection where {why}."
+  why-wrapped: "its channel is a {class} (a plugin wraps the connection)"
+  why-not-compressed: "it is not compressed (network-compression-threshold is -1)"
+  why-other-compression: "its compression is {class}"
+  why-something-between: "something sits between its compression and its framing"
+  why-viaversion: "ViaVersion is translating its packets for another game version (handler '{handler}', {class})"
+  why-other-handler: "handler '{handler}' ({class}) sees its packets on their way out and would not see map pictures"
+  maps-not-sent: "Sending map pictures failed (shown at most once a minute)"
+  hud-not-read: "Could not read a HUD packet sent to a player"
+  click-not-read: "Could not read a click on an entity"
+  sent-pack-not-read: "Could not read a resource pack sent to a player"
+  frame-not-pointed: "Could not point a frame sent afresh at its map"
+
+  # Shutting down
+  not-stopped-views: "Could not close the open views"
+  not-stopped-walls: "Could not remove the walls"
+  not-stopped-connections: "Could not take the handlers out of players' connections"
+  not-stopped-sender: "Could not stop sending map pictures"
+  not-stopped-compressor: "Could not let go of the map compressor"
+  not-stopped-pack: "Could not stop serving the resource pack"
+  not-stopped-sibling-packs: "Could not stop reading other plugins' packs"
